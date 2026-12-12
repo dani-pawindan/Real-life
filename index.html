@@ -3,175 +3,761 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
-<title>REAL LIFE INDONESIA — Prototype 1</title>
+<title>REAL LIFE INDONESIA — Prototype 2</title>
 <style>
-*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#9fc8dc;font-family:Arial,sans-serif}
-#game{position:fixed;inset:0}canvas{display:block}
-#hud{position:fixed;top:12px;left:12px;right:12px;display:flex;justify-content:space-between;gap:8px;pointer-events:none;color:#fff;text-shadow:0 2px 4px #000}
-.pill{background:#101820d9;border:1px solid #ffffff35;border-radius:12px;padding:9px 12px;font-size:12px}
-#help{position:fixed;left:12px;bottom:12px;max-width:230px;background:#101820d9;color:#fff;padding:10px 12px;border-radius:12px;font-size:12px;line-height:1.5}
-#status{position:fixed;top:64px;left:50%;transform:translateX(-50%);max-width:calc(100vw - 24px);overflow:hidden;text-overflow:ellipsis;background:#101820dd;color:#fff;padding:9px 14px;border-radius:20px;font-size:12px;white-space:nowrap}
-#mobile{position:fixed;right:16px;bottom:18px;display:flex;gap:10px;align-items:end}
-.ctrl{width:58px;height:58px;border-radius:50%;border:1px solid #ffffff80;background:#14202dcc;color:#fff;font-size:22px;touch-action:none}
-#stick{position:fixed;left:20px;bottom:20px;width:116px;height:116px;border-radius:50%;background:#14202d55;border:1px solid #ffffff66;touch-action:none}
-#knob{position:absolute;width:48px;height:48px;left:34px;top:34px;border-radius:50%;background:#ffffffbb}
-#interact{width:68px;height:68px;background:#e51b2bdf;font-size:12px;font-weight:bold}
-@media(min-width:800px){#mobile{display:none}#help{max-width:300px}}
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body {
+    margin: 0; width: 100%; height: 100%; overflow: hidden;
+    background: #9fc8dc; font-family: 'Segoe UI', Arial, sans-serif;
+    user-select: none;
+  }
+  #game { position: fixed; inset: 0; }
+  canvas { display: block; }
+
+  /* HUD Atas */
+  #hud {
+    position: fixed; top: 10px; left: 10px; right: 10px;
+    display: flex; justify-content: space-between; align-items: stretch; gap: 6px;
+    pointer-events: none; color: #fff; text-shadow: 0 1px 3px rgba(0,0,0,0.85);
+    z-index: 10;
+  }
+  .pill {
+    background: rgba(16, 24, 32, 0.86);
+    border: 1px solid rgba(255, 255, 255, 0.22);
+    border-radius: 12px; padding: 7px 10px; font-size: 11px; line-height: 1.35;
+    backdrop-filter: blur(4px);
+  }
+  .pill b { font-size: 12px; color: #ffd21c; }
+
+  /* Bar Stamina */
+  #stamina-wrap {
+    margin-top: 4px; width: 100%; height: 5px;
+    background: rgba(255,255,255,0.18); border-radius: 99px; overflow: hidden;
+  }
+  #stamina-bar {
+    width: 100%; height: 100%; background: #38d97b; transition: width 0.1s linear, background 0.2s;
+  }
+
+  /* Status / Misi Aktif */
+  #status {
+    position: fixed; top: 64px; left: 50%; transform: translateX(-50%);
+    max-width: calc(100vw - 24px);
+    background: rgba(16, 24, 32, 0.9); border: 1px solid rgba(255, 210, 28, 0.45);
+    color: #fff; padding: 7px 14px; border-radius: 20px;
+    font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    z-index: 10; pointer-events: none;
+  }
+
+  /* Tombol & Panel Bantuan (Tidak lagi menabrak joystick!) */
+  #help-toggle {
+    position: fixed; top: 102px; left: 12px;
+    width: 32px; height: 32px; border-radius: 50%;
+    background: rgba(16, 24, 32, 0.85); border: 1px solid rgba(255,255,255,0.35);
+    color: #fff; font-weight: bold; font-size: 14px; cursor: pointer; z-index: 12;
+  }
+  #help {
+    position: fixed; top: 140px; left: 12px; max-width: 240px;
+    background: rgba(16, 24, 32, 0.92); border: 1px solid rgba(255,255,255,0.2);
+    color: #fff; padding: 10px 12px; border-radius: 12px;
+    font-size: 11.5px; line-height: 1.5; z-index: 12;
+    display: none;
+  }
+  #help.open { display: block; }
+
+  /* Toast Notifikasi Aktivitas */
+  #toast {
+    position: fixed; bottom: 145px; left: 50%; transform: translateX(-50%);
+    background: rgba(20, 32, 45, 0.95); border-left: 4px solid #38d97b;
+    color: #fff; padding: 9px 14px; border-radius: 10px; font-size: 12px;
+    max-width: 88vw; text-align: center; opacity: 0; pointer-events: none;
+    transition: opacity 0.25s ease; z-index: 15;
+  }
+  #toast.show { opacity: 1; }
+
+  /* Kontrol Mobile */
+  #stick {
+    position: fixed; left: 18px; bottom: 20px; width: 114px; height: 114px;
+    border-radius: 50%; background: rgba(20, 32, 45, 0.38);
+    border: 1.5px solid rgba(255, 255, 255, 0.45); touch-action: none; z-index: 11;
+  }
+  #knob {
+    position: absolute; width: 46px; height: 46px; left: 32px; top: 32px;
+    border-radius: 50%; background: rgba(255, 255, 255, 0.85);
+    box-shadow: 0 2px 8px rgba(0,0,0,0.4);
+  }
+  #mobile {
+    position: fixed; right: 16px; bottom: 20px;
+    display: flex; gap: 10px; align-items: flex-end; z-index: 11;
+  }
+  .ctrl {
+    width: 58px; height: 58px; border-radius: 50%;
+    border: 1.5px solid rgba(255, 255, 255, 0.65);
+    background: rgba(20, 32, 45, 0.82); color: #fff;
+    font-size: 12px; font-weight: bold; touch-action: none;
+    display: flex; align-items: center; justify-content: center; text-align: center;
+  }
+  .ctrl:active { transform: scale(0.94); }
+  #interact {
+    width: 74px; height: 74px; background: rgba(229, 27, 43, 0.9);
+    font-size: 11.5px; padding: 4px; line-height: 1.2;
+  }
+  #interact.ready {
+    background: #178a49; border-color: #9effc6;
+    box-shadow: 0 0 14px rgba(56, 217, 123, 0.65);
+  }
+
+  @media (min-width: 820px) {
+    #help { display: block; top: auto; bottom: 14px; }
+    #help-toggle { display: none; }
+  }
 </style>
 </head>
 <body>
 <div id="game"></div>
+
 <div id="hud">
- <div class="pill"><b>REAL LIFE INDONESIA</b><br>Prototype 1 • Dani</div>
- <div class="pill" id="clock">Hari 1 • 08:00</div>
- <div class="pill">Saldo: Rp2.000.000</div>
+  <div class="pill">
+    <b>REAL LIFE INDONESIA</b><br>Dani • Shift Pagi
+    <div id="stamina-wrap"><div id="stamina-bar"></div></div>
+  </div>
+  <div class="pill" id="clock">Hari 1 • 08:00<br><span style="color:#a7d8f0">Area: Halaman</span></div>
+  <div class="pill" id="money">Saldo:<br><b>Rp2.000.000</b></div>
 </div>
-<div id="status">Jelajahi lingkungan dan dekati toko</div>
-<div id="help"><b>Kontrol</b><br>WASD / tombol panah: bergerak<br>Mouse: putar kamera<br>Dekati karakter untuk melihat namanya<br>HP: gunakan joystick dan tombol aksi</div>
+
+<div id="status">Misi: Sapa rekan kerja atau masuk ke toko</div>
+
+<button id="help-toggle" aria-label="Bantuan">?</button>
+<div id="help">
+  <b>Kontrol Permainan</b><br>
+  • <b>HP:</b> Joystick kiri untuk jalan, geser layar kanan untuk putar kamera.<br>
+  • <b>PC:</b> WASD / Panah gerak, Shift lari, Spasi/E aksi.<br>
+  • <b>Tugas Toko:</b> Masuk pintu toko, cek rak barang, lalu layani kasir!
+</div>
+
+<div id="toast"></div>
+
 <div id="stick"><div id="knob"></div></div>
-<div id="mobile"><button class="ctrl" id="run">LARI</button><button class="ctrl" id="interact">AKSI</button></div>
+<div id="mobile">
+  <button class="ctrl" id="run">LARI</button>
+  <button class="ctrl" id="interact">AKSI</button>
+</div>
+
 <script type="module">
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
 
-const mount=document.getElementById('game');
-const scene=new THREE.Scene(); scene.background=new THREE.Color(0x9ec9df); scene.fog=new THREE.Fog(0x9ec9df,35,95);
-const camera=new THREE.PerspectiveCamera(66,innerWidth/innerHeight,.1,220);
-const renderer=new THREE.WebGLRenderer({antialias:true});
-renderer.setPixelRatio(Math.min(devicePixelRatio,1.6)); renderer.setSize(innerWidth,innerHeight);
-renderer.shadowMap.enabled=true; renderer.shadowMap.type=THREE.PCFSoftShadowMap;
-renderer.toneMapping=THREE.ACESFilmicToneMapping; renderer.toneMappingExposure=1.1; mount.appendChild(renderer.domElement);
-scene.add(new THREE.HemisphereLight(0xe8f5ff,0x68734b,2.0));
-const sun=new THREE.DirectionalLight(0xffedcf,2.3); sun.position.set(-18,28,15); sun.castShadow=true; sun.shadow.mapSize.set(1024,1024); scene.add(sun);
-const mat=(color,rough=.85)=>new THREE.MeshStandardMaterial({color,roughness:rough});
-const ground=new THREE.Mesh(new THREE.PlaneGeometry(150,150),mat(0x6e9b59));ground.rotation.x=-Math.PI/2;ground.receiveShadow=true;scene.add(ground);
-function box(w,h,d,color,x,y,z, parent=scene){const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mat(color));m.position.set(x,y,z);m.castShadow=true;m.receiveShadow=true;parent.add(m);return m}
-function tree(x,z){const g=new THREE.Group();g.position.set(x,0,z);scene.add(g);const trunk=new THREE.Mesh(new THREE.CylinderGeometry(.18,.25,2,7),mat(0x765033));trunk.position.y=1;trunk.castShadow=true;g.add(trunk);for(let i=0;i<3;i++){const crown=new THREE.Mesh(new THREE.SphereGeometry(1.15-i*.12,9,7),mat(i%2?0x397b43:0x4d914d));crown.position.set((i-1)*.45,2.4+(i%2)*.35,0);crown.castShadow=true;g.add(crown)}}
-function house(x,z,color){box(5,3.1,4,color,x,1.55,z);const roof=box(5.7,.35,4.7,0x8d3c32,x,3.3,z);roof.rotation.z=.02;box(1.1,1.8,.12,0x5b3526,x,0.9,z+2.06);box(1.15,1,.15,0x9bc9dc,x-1.3,1.8,z+2.08)}
-// neighborhood road and sidewalk
-box(14,.03,72,0x42484b,0,.015,0);box(18,.05,3.4,0xb7b5a7,0,.025,0);
-for(let z=-34;z<36;z+=7){box(.12,.008,3.2,0xf4e7b5,0,.034,z)}
-for(let z=-30;z<=30;z+=10){tree(-11,z);tree(11,z);house(-17,z,0xe4c9a4);house(17,z,0xd9d1bd)}
-// Alfamart-inspired shop facade
-const shop=new THREE.Group();shop.position.set(0,0,-24);scene.add(shop);
-box(10,4.2,6.5,0xe9e6dc,0,2.1,0,shop);
-box(10.2,.42,6.7,0xe51e2a,0,4.35,0,shop);
-box(10.2,.32,6.7,0xffd21c,0,3.98,0,shop);
-box(10.2,.30,6.7,0x1769aa,0,3.65,0,shop);
-box(4.8,.85,.12,0xffffff,0,3.02,3.34,shop);
-const sign=document.createElement('canvas');sign.width=600;sign.height=130;const ctx=sign.getContext('2d');ctx.fillStyle='#fff';ctx.fillRect(0,0,600,130);ctx.font='bold 62px Arial';ctx.textAlign='center';ctx.fillStyle='#e51e2a';ctx.fillText('ALFAMART',300,88);const tex=new THREE.CanvasTexture(sign);
-const signMesh=new THREE.Mesh(new THREE.PlaneGeometry(4.6,.78),new THREE.MeshBasicMaterial({map:tex}));signMesh.position.set(0,3.02,3.42);shop.add(signMesh);
-const glassMat=new THREE.MeshStandardMaterial({color:0x8fc5d6,metalness:.12,roughness:.18,transparent:true,opacity:.58});
-const glassLeft=new THREE.Mesh(new THREE.BoxGeometry(2.7,2.35,.10),glassMat);glassLeft.position.set(-3.35,1.35,3.30);shop.add(glassLeft);
-const glassRight=new THREE.Mesh(new THREE.BoxGeometry(2.7,2.35,.10),glassMat);glassRight.position.set(3.35,1.35,3.30);shop.add(glassRight);
-box(1.35,2.45,.16,0x24495a,-.72,1.28,3.36,shop);
-box(1.35,2.45,.16,0x31596a,.72,1.28,3.36,shop);
-box(.06,2.35,.05,0xd9e8e9,0,1.30,3.47,shop);
-box(.08,.08,.08,0xe6c46a,-.12,1.25,3.49,shop);
-box(.08,.08,.08,0xe6c46a,.12,1.25,3.49,shop);
-for(let i=0;i<3;i++){box(1.5,.12,2.8,0xb2a18a,-4.5+i*1.5,1.2+i*.75,-1.5,shop)}
-// Karakter semi-realistis bergaya game open-world: proporsi manusia, wajah, seragam, dan anggota badan berengsel.
-function person(name,x,z,shirt,pants,isPlayer=false){
- const g=new THREE.Group();g.position.set(x,0,z);scene.add(g);
- const skin=mat(0xb87955), hairMat=mat(0x211b19), shirtMat=mat(shirt), pantsMat=mat(pants), shoeMat=mat(0x171c22), detail=mat(0x242b31);
- function part(geo,material,parent,pos,scale){const m=new THREE.Mesh(geo,material);m.position.set(...pos);if(scale)m.scale.set(...scale);m.castShadow=true;m.receiveShadow=true;parent.add(m);return m;}
- // legs and shoes, separate pivots for walking animation
- const legs=[];
- for(const side of [-1,1]){
-  const pivot=new THREE.Group();pivot.position.set(side*.17,.91,0);g.add(pivot);legs.push(pivot);
-  part(new THREE.CapsuleGeometry(.105,.66,5,10),pantsMat,pivot,[0,-.34,0],[1,1,1]);
-  part(new THREE.BoxGeometry(.25,.13,.43),shoeMat,pivot,[0,-.77,.09]);
- }
- // torso: fitted polo shirt, waist and collar
- part(new THREE.CylinderGeometry(.29,.34,.78,16),shirtMat,g,[0,1.43,0]);
- part(new THREE.CylinderGeometry(.30,.30,.12,16),pantsMat,g,[0,1.02,0]);
- part(new THREE.CylinderGeometry(.105,.12,.17,12),skin,g,[0,1.91,0]);
- // shoulders and articulated arms
- const arms=[];
- for(const side of [-1,1]){
-  const pivot=new THREE.Group();pivot.position.set(side*.36,1.73,0);g.add(pivot);arms.push(pivot);
-  part(new THREE.SphereGeometry(.16,12,10),shirtMat,pivot,[0,0,0],[1,1,1]);
-  part(new THREE.CapsuleGeometry(.105,.48,5,10),shirtMat,pivot,[side*.015,-.31,0]);
-  part(new THREE.SphereGeometry(.095,12,10),skin,pivot,[side*.015,-.62,.015]);
- }
- // neck, head, ears, hair and facial features
- part(new THREE.SphereGeometry(.255,18,16),skin,g,[0,2.16,0],[.88,1.12,.9]);
- for(const side of [-1,1])part(new THREE.SphereGeometry(.055,10,8),skin,g,[side*.225,2.16,0]);
- part(new THREE.SphereGeometry(.258,18,12,0,Math.PI*2,0,Math.PI*.58),hairMat,g,[0,2.29,-.015],[1.02,.78,1.02]);
- // Hijab 3D untuk IRNA, PUJA, dan DEPI; wajah tetap terbuka di bagian depan.
- if(['IRNA','PUJA','DEPI'].includes(name)){
-  const hijabColor={IRNA:0x5b466f,PUJA:0x263f68,DEPI:0x9a4850}[name];
-  const hijabMat=mat(hijabColor);
-  part(new THREE.SphereGeometry(.285,18,14,0,Math.PI*2,0,Math.PI*.62),hijabMat,g,[0,2.22,-.025],[1.12,1.05,1.12]);
-  for(const side of [-1,1]){
-   const fold=part(new THREE.CapsuleGeometry(.085,.35,5,10),hijabMat,g,[side*.205,1.99,.025]);
-   fold.rotation.z=side*.10;
-  }
-  part(new THREE.CapsuleGeometry(.23,.32,5,10),hijabMat,g,[0,1.66,.12],[1.15,1,.62]);
- }
+// --- SETUP SCENE & RENDERER ---
+const mount = document.getElementById('game');
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x9ec9df);
+scene.fog = new THREE.Fog(0x9ec9df, 40, 105);
 
- // face looks toward +Z
- for(const side of [-1,1]){
-  part(new THREE.SphereGeometry(.027,8,8),mat(0xf5eee3),g,[side*.085,2.18,.218]);
-  part(new THREE.SphereGeometry(.013,8,8),detail,g,[side*.085,2.18,.241]);
- }
- part(new THREE.SphereGeometry(.025,8,8),skin,g,[0,2.105,.23],[.8,1,1]);
- part(new THREE.BoxGeometry(.085,.018,.025),mat(0x70483d),g,[0,2.045,.222]);
- // shirt pocket and small name badge
- part(new THREE.BoxGeometry(.105,.13,.018),mat(0xd8dce0),g,[-.17,1.53,.29]);
- part(new THREE.BoxGeometry(.09,.045,.02),mat(0xf4f1e9),g,[.17,1.68,.29]);
- // Name tag rendered as a 3D sprite, above head
- const tagCanvas=document.createElement('canvas');tagCanvas.width=256;tagCanvas.height=72;
- const tagCtx=tagCanvas.getContext('2d');tagCtx.fillStyle='rgba(16,24,32,0.88)';tagCtx.beginPath();tagCtx.roundRect(8,8,240,56,14);tagCtx.fill();
- tagCtx.strokeStyle='rgba(255,255,255,0.55)';tagCtx.lineWidth=2;tagCtx.stroke();tagCtx.fillStyle='#fff';tagCtx.font='bold 30px Arial';tagCtx.textAlign='center';tagCtx.textBaseline='middle';tagCtx.fillText(name,128,37);
- const label=new THREE.Sprite(new THREE.SpriteMaterial({map:new THREE.CanvasTexture(tagCanvas),transparent:true,depthTest:false}));label.position.set(0,2.85,0);label.scale.set(1.8,.5,1);g.add(label);
- g.userData={name,body:g,arms,legs,walkParts:true};return g;
+const camera = new THREE.PerspectiveCamera(64, innerWidth / innerHeight, 0.1, 220);
+const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+renderer.setPixelRatio(Math.min(devicePixelRatio, 1.5));
+renderer.setSize(innerWidth, innerHeight);
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.08;
+mount.appendChild(renderer.domElement);
+
+// Pencahayaan
+const hemiLight = new THREE.HemisphereLight(0xe8f5ff, 0x68734b, 1.9);
+scene.add(hemiLight);
+const sun = new THREE.DirectionalLight(0xffedcf, 2.2);
+sun.position.set(-18, 28, 15);
+sun.castShadow = true;
+sun.shadow.mapSize.set(1024, 1024);
+sun.shadow.camera.near = 2;
+sun.shadow.camera.far = 90;
+const dShadow = 32;
+sun.shadow.camera.left = -dShadow;
+sun.shadow.camera.right = dShadow;
+sun.shadow.camera.top = dShadow;
+sun.shadow.camera.bottom = -dShadow;
+scene.add(sun);
+
+const mat = (color, rough = 0.85, metal = 0.05) =>
+  new THREE.MeshStandardMaterial({ color, roughness: rough, metalness: metal });
+
+// --- LINGKUNGAN & JALAN ---
+const ground = new THREE.Mesh(new THREE.PlaneGeometry(160, 160), mat(0x6e9b59));
+ground.rotation.x = -Math.PI / 2;
+ground.receiveShadow = true;
+scene.add(ground);
+
+// Daftar kotak tabrakan (AABB: minX, maxX, minZ, maxZ)
+const colliders = [];
+function addCollider(x, z, w, d) {
+  colliders.push({ minX: x - w / 2, maxX: x + w / 2, minZ: z - d / 2, maxZ: z + d / 2 });
 }
-const player=person('DANI',0,8,0xe51e2a,0x263c55,true);
-// Staf ditempatkan terpisah di halaman depan toko, dengan ruang antar karakter.
-const npcs=[
- person('ARI',-6,-18,0xe51e2a,0x263c55),
- person('IRNA',6,-18,0xe51e2a,0x263c55),
- person('PUJA',-3,-20,0xe51e2a,0x263c55),
- person('DIKA',3,-20,0xe51e2a,0x263c55),
- person('DEPI',0,-17,0xe51e2a,0x263c55)
-];
-// add simple parking bikes
-function bike(x,z){const g=new THREE.Group();g.position.set(x,0,z);scene.add(g);for(const xx of [-.55,.55]){const w=new THREE.Mesh(new THREE.TorusGeometry(.28,.07,8,16),mat(0x171717));w.rotation.y=Math.PI/2;w.position.set(xx,.3,0);g.add(w)}box(.9,.22,.35,0xc9272e,x,.8,z);box(.45,.18,.3,0x20252a,x,1.05,z-.1)}
-bike(-7,-7);bike(-5,-7);
-const keys={};addEventListener('keydown',e=>keys[e.key.toLowerCase()]=true);addEventListener('keyup',e=>keys[e.key.toLowerCase()]=false);
-let joy={x:0,y:0},running=false;const stick=document.getElementById('stick'),knob=document.getElementById('knob');
-let stickPointer=null;
-function joyMove(e){const r=stick.getBoundingClientRect();let x=e.clientX-(r.left+r.width/2),y=e.clientY-(r.top+r.height/2),len=Math.hypot(x,y),max=42;if(len>max){x=x/len*max;y=y/len*max}joy.x=x/max;joy.y=y/max;knob.style.transform=`translate(${x}px,${y}px)`}
-stick.addEventListener('pointerdown',e=>{e.preventDefault();stickPointer=e.pointerId;stick.setPointerCapture(e.pointerId);joyMove(e)});
-stick.addEventListener('pointermove',e=>{if(e.pointerId===stickPointer)joyMove(e)});
-function resetStick(){stickPointer=null;joy={x:0,y:0};knob.style.transform=''}
-['pointerup','pointercancel','lostpointercapture'].forEach(ev=>stick.addEventListener(ev,resetStick));
-const runBtn=document.getElementById('run');
-runBtn.addEventListener('pointerdown',e=>{e.preventDefault();running=true;runBtn.setPointerCapture(e.pointerId)});
-['pointerup','pointercancel','lostpointercapture'].forEach(ev=>runBtn.addEventListener(ev,()=>running=false));
-let yaw=0,drag=false,lastX=0;renderer.domElement.addEventListener('pointerdown',e=>{if(e.pointerType==='mouse'){drag=true;lastX=e.clientX}});addEventListener('pointerup',()=>drag=false);addEventListener('pointermove',e=>{if(drag){yaw-=(e.clientX-lastX)*.006;lastX=e.clientX}});
-document.getElementById('interact').addEventListener('click',()=>{
- const nearest=[...npcs].map(n=>({n,d:n.position.distanceTo(player.position)})).sort((a,b)=>a.d-b.d)[0];
- const shopFront=new THREE.Vector3(0,0,-16.2);
- const shopDistance=player.position.distanceTo(shopFront);
- if(nearest && nearest.d<3.2){
-   document.getElementById('status').textContent='Dani menyapa '+nearest.n.userData.name+'.';
- }else if(shopDistance<6){
-   document.getElementById('status').textContent='Dani berada di depan toko. Pintu masuk siap diperiksa.';
- }else{
-   document.getElementById('status').textContent='Dekati rekan kerja atau pintu toko untuk berinteraksi.';
- }
+
+function box(w, h, d, color, x, y, z, parent = scene, solid = false) {
+  const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat(color));
+  m.position.set(x, y, z);
+  m.castShadow = true;
+  m.receiveShadow = true;
+  parent.add(m);
+  if (solid) {
+    const worldPos = new THREE.Vector3();
+    parent.localToWorld(worldPos.set(x, y, z));
+    addCollider(worldPos.x, worldPos.z, w, d);
+  }
+  return m;
+}
+
+function tree(x, z) {
+  const g = new THREE.Group();
+  g.position.set(x, 0, z);
+  scene.add(g);
+  const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.25, 2, 7), mat(0x765033));
+  trunk.position.y = 1;
+  trunk.castShadow = true;
+  g.add(trunk);
+  for (let i = 0; i < 3; i++) {
+    const crown = new THREE.Mesh(new THREE.SphereGeometry(1.15 - i * 0.12, 9, 7), mat(i % 2 ? 0x397b43 : 0x4d914d));
+    crown.position.set((i - 1) * 0.45, 2.4 + (i % 2) * 0.35, 0);
+    crown.castShadow = true;
+    g.add(crown);
+  }
+}
+
+function house(x, z, color) {
+  box(5, 3.1, 4, color, x, 1.55, z);
+  const roof = box(5.7, 0.35, 4.7, 0x8d3c32, x, 3.3, z);
+  roof.rotation.z = 0.02;
+  box(1.1, 1.8, 0.12, 0x5b3526, x, 0.9, z + 2.06);
+  box(1.15, 1, 0.15, 0x9bc9dc, x - 1.3, 1.8, z + 2.08);
+}
+
+// Jalan raya & trotoar
+box(14, 0.03, 76, 0x42484b, 0, 0.015, 0);
+box(18, 0.05, 3.4, 0xb7b5a7, 0, 0.025, 0);
+for (let z = -34; z < 36; z += 7) {
+  box(0.12, 0.008, 3.2, 0xf4e7b5, 0, 0.034, z);
+}
+for (let z = -30; z <= 30; z += 10) {
+  tree(-11, z);
+  tree(11, z);
+  house(-17, z, 0xe4c9a4);
+  house(17, z, 0xd9d1bd);
+}
+
+// --- BANGUNAN TOKO ALFAMART + INTERIOR YANG BISA DIMASUKI ---
+const shopZ = -25;
+const shop = new THREE.Group();
+shop.position.set(0, 0, shopZ);
+scene.add(shop);
+
+// Lantai keramik dalam toko
+box(9.8, 0.06, 7.6, 0xf2f0e6, 0, 0.03, -0.4, shop);
+// Dinding belakang & samping (dengan collider agar tidak tembus)
+box(10, 4.2, 0.3, 0xe9e6dc, 0, 2.1, -4.1, shop, true);
+box(0.3, 4.2, 7.8, 0xe9e6dc, -4.85, 2.1, -0.3, shop, true);
+box(0.3, 4.2, 7.8, 0xe9e6dc, 4.85, 2.1, -0.3, shop, true);
+// Dinding depan kiri & kanan pintu (pintu tengah lebar 2.6m terbuka untuk dimasuki)
+box(3.6, 4.2, 0.3, 0xe9e6dc, -3.1, 2.1, 3.45, shop, true);
+box(3.6, 4.2, 0.3, 0xe9e6dc, 3.1, 2.1, 3.45, shop, true);
+// Bagian atas pintu
+box(2.8, 1.5, 0.3, 0xe9e6dc, 0, 3.45, 3.45, shop);
+
+// Lis merah-kuning-biru khas minimarket
+box(10.3, 0.42, 8.1, 0xe51e2a, 0, 4.38, -0.3, shop);
+box(10.3, 0.32, 8.1, 0xffd21c, 0, 4.01, -0.3, shop);
+box(10.3, 0.30, 8.1, 0x1769aa, 0, 3.68, -0.3, shop);
+
+// Papan nama ALFAMART
+box(4.8, 0.85, 0.12, 0xffffff, 0, 3.05, 3.62, shop);
+const sign = document.createElement('canvas');
+sign.width = 600; sign.height = 130;
+const sCtx = sign.getContext('2d');
+sCtx.fillStyle = '#fff'; sCtx.fillRect(0, 0, 600, 130);
+sCtx.font = 'bold 62px Arial'; sCtx.textAlign = 'center';
+sCtx.fillStyle = '#e51e2a'; sCtx.fillText('ALFAMART', 300, 88);
+const signMesh = new THREE.Mesh(
+  new THREE.PlaneGeometry(4.6, 0.78),
+  new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(sign) })
+);
+signMesh.position.set(0, 3.05, 3.70);
+shop.add(signMesh);
+
+// Kaca etalase depan
+const glassMat = new THREE.MeshStandardMaterial({
+  color: 0x8fc5d6, metalness: 0.15, roughness: 0.15, transparent: true, opacity: 0.45
 });
-const clockEl=document.getElementById('clock');let elapsed=0;
-const camOffset=new THREE.Vector3(0,5,9);
-function animate(){requestAnimationFrame(animate);const dt=Math.min(clock.getDelta(),.04);elapsed+=dt;const fwd=(keys.w||keys.arrowup?-1:0)+(keys.s||keys.arrowdown?1:0)-joy.y;const side=(keys.d||keys.arrowright?1:0)+(keys.a||keys.arrowleft?-1:0)+joy.x;
-const v=new THREE.Vector3(side,0,fwd);if(v.length()>0){v.normalize().applyAxisAngle(new THREE.Vector3(0,1,0),yaw);player.position.addScaledVector(v,dt*(running?6:3.2));player.rotation.y=Math.atan2(v.x,v.z);player.position.y=0;const swing=Math.sin(elapsed*(running?13:8))*.48;player.userData.legs.forEach((p,i)=>p.rotation.x=v.length()>0?(i===0?swing:-swing):0);player.userData.arms.forEach((p,i)=>p.rotation.x=v.length()>0?(i===0?-swing:swing):0)}
-player.position.x=THREE.MathUtils.clamp(player.position.x,-8,8);player.position.z=THREE.MathUtils.clamp(player.position.z,-34,34);
-const target=player.position.clone();const desired=new THREE.Vector3(Math.sin(yaw)*15,7.5,Math.cos(yaw)*15);camera.position.lerp(target.clone().add(desired),.08);camera.lookAt(target.x,target.y+1.1,target.z);
-const near=[...npcs].sort((a,b)=>a.position.distanceTo(player.position)-b.position.distanceTo(player.position))[0];const d=near.position.distanceTo(player.position);document.getElementById('status').textContent=d<4?'Rekan kerja terdekat: '+near.userData.name:'Jelajahi lingkungan dan dekati toko';
-clockEl.textContent='Hari 1 • '+String(8+Math.floor(elapsed/90)).padStart(2,'0')+':'+String(Math.floor((elapsed%90)/1.5)).padStart(2,'0');
-renderer.render(scene,camera)}
-const clock=new THREE.Clock();animate();
-addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)});
+const glassLeft = new THREE.Mesh(new THREE.BoxGeometry(2.6, 2.2, 0.08), glassMat);
+glassLeft.position.set(-3.1, 1.35, 3.62); shop.add(glassLeft);
+const glassRight = new THREE.Mesh(new THREE.BoxGeometry(2.6, 2.2, 0.08), glassMat);
+glassRight.position.set(3.1, 1.35, 3.62); shop.add(glassRight);
+
+// Pintu kaca geser (bisa bergeser terbuka saat didekati)
+const doorLeft = new THREE.Mesh(new THREE.BoxGeometry(1.25, 2.5, 0.08), glassMat);
+doorLeft.position.set(-0.63, 1.25, 3.45); shop.add(doorLeft);
+const doorRight = new THREE.Mesh(new THREE.BoxGeometry(1.25, 2.5, 0.08), glassMat);
+doorRight.position.set(0.63, 1.25, 3.45); shop.add(doorRight);
+
+// Lampu interior toko
+const shopLight = new THREE.PointLight(0xfff6e5, 2.2, 14);
+shopLight.position.set(0, 3.3, -0.5);
+shop.add(shopLight);
+
+// --- INTERIOR: RAK GONDOLA, PRODUK & MEJA KASIR ---
+const productColors = [0xe51e2a, 0xffd21c, 0x1769aa, 0x2ea85d, 0xf37021, 0x8e44ad];
+const shelfMeshes = [];
+
+function createShelf(localX, localZ) {
+  const shelfGroup = new THREE.Group();
+  shelfGroup.position.set(localX, 0, localZ);
+  shop.add(shelfGroup);
+  addCollider(localX, shopZ + localZ, 1.0, 2.6);
+
+  // Tiang & ambalan rak
+  box(0.9, 1.9, 2.5, 0xd8dde2, 0, 0.95, 0, shelfGroup);
+  for (let level = 0; level < 3; level++) {
+    const y = 0.45 + level * 0.55;
+    box(0.98, 0.06, 2.55, 0x2b3640, 0, y, 0, shelfGroup);
+    // Barang dagangan di rak
+    for (let k = -2; k <= 2; k++) {
+      const c = productColors[(Math.abs(k) + level) % productColors.length];
+      const item = box(0.28, 0.34, 0.36, c, 0.32, y + 0.2, k * 0.46, shelfGroup);
+      shelfMeshes.push(item);
+    }
+  }
+}
+
+createShelf(-2.8, -1.2);
+createShelf(0.4, -1.5);
+
+// Meja Kasir & Komputer POS di sisi kanan depan dalam toko
+box(2.2, 1.05, 0.85, 0x1769aa, 2.8, 0.525, 1.2, shop, true);
+box(2.25, 0.1, 0.9, 0xe51e2a, 2.8, 1.08, 1.2, shop);
+// Monitor kasir
+box(0.48, 0.36, 0.08, 0x1a1f24, 2.5, 1.38, 1.2, shop);
+box(0.42, 0.28, 0.02, 0x4cc9f0, 2.5, 1.38, 1.15, shop);
+
+// Penanda Lantai Interaktif (Lingkaran bercahaya)
+function createMarker(x, z, color) {
+  const ring = new THREE.Mesh(
+    new THREE.RingGeometry(0.45, 0.65, 24),
+    new THREE.MeshBasicMaterial({ color, side: THREE.DoubleSide, transparent: true, opacity: 0.85 })
+  );
+  ring.rotation.x = -Math.PI / 2;
+  ring.position.set(x, 0.08, z);
+  scene.add(ring);
+  return ring;
+}
+
+const shelfSpot = new THREE.Vector3(-1.6, 0, shopZ - 1.2);
+const cashierSpot = new THREE.Vector3(2.8, 0, shopZ + 0.1);
+const shelfMarker = createMarker(shelfSpot.x, shelfSpot.z, 0xffd21c);
+const cashierMarker = createMarker(cashierSpot.x, cashierSpot.z, 0x38d97b);
+
+// --- KARAKTER MANUSIA SEMI-REALISTIS ---
+function person(name, x, z, shirt, pants) {
+  const g = new THREE.Group();
+  g.position.set(x, 0, z);
+  scene.add(g);
+
+  const skin = mat(0xb87955), hairMat = mat(0x211b19), shirtMat = mat(shirt),
+        pantsMat = mat(pants), shoeMat = mat(0x171c22), detail = mat(0x242b31);
+
+  function part(geo, material, parent, pos, scale) {
+    const m = new THREE.Mesh(geo, material);
+    m.position.set(...pos);
+    if (scale) m.scale.set(...scale);
+    m.castShadow = true;
+    m.receiveShadow = true;
+    parent.add(m);
+    return m;
+  }
+
+  const legs = [];
+  for (const side of [-1, 1]) {
+    const pivot = new THREE.Group();
+    pivot.position.set(side * 0.17, 0.91, 0);
+    g.add(pivot);
+    legs.push(pivot);
+    part(new THREE.CapsuleGeometry(0.105, 0.66, 5, 10), pantsMat, pivot, [0, -0.34, 0]);
+    part(new THREE.BoxGeometry(0.25, 0.13, 0.43), shoeMat, pivot, [0, -0.77, 0.09]);
+  }
+
+  part(new THREE.CylinderGeometry(0.29, 0.34, 0.78, 16), shirtMat, g, [0, 1.43, 0]);
+  part(new THREE.CylinderGeometry(0.30, 0.30, 0.12, 16), pantsMat, g, [0, 1.02, 0]);
+  part(new THREE.CylinderGeometry(0.105, 0.12, 0.17, 12), skin, g, [0, 1.91, 0]);
+
+  const arms = [];
+  for (const side of [-1, 1]) {
+    const pivot = new THREE.Group();
+    pivot.position.set(side * 0.36, 1.73, 0);
+    g.add(pivot);
+    arms.push(pivot);
+    part(new THREE.SphereGeometry(0.16, 12, 10), shirtMat, pivot, [0, 0, 0]);
+    part(new THREE.CapsuleGeometry(0.105, 0.48, 5, 10), shirtMat, pivot, [side * 0.015, -0.31, 0]);
+    part(new THREE.SphereGeometry(0.095, 12, 10), skin, pivot, [side * 0.015, -0.62, 0.015]);
+  }
+
+  part(new THREE.SphereGeometry(0.255, 18, 16), skin, g, [0, 2.16, 0], [0.88, 1.12, 0.9]);
+  for (const side of [-1, 1]) part(new THREE.SphereGeometry(0.055, 10, 8), skin, g, [side * 0.225, 2.16, 0]);
+  part(new THREE.SphereGeometry(0.258, 18, 12, 0, Math.PI * 2, 0, Math.PI * 0.58), hairMat, g, [0, 2.29, -0.015], [1.02, 0.78, 1.02]);
+
+  if (['IRNA', 'PUJA', 'DEPI'].includes(name)) {
+    const hijabColor = { IRNA: 0x5b466f, PUJA: 0x263f68, DEPI: 0x9a4850 }[name];
+    const hijabMat = mat(hijabColor);
+    part(new THREE.SphereGeometry(0.285, 18, 14, 0, Math.PI * 2, 0, Math.PI * 0.62), hijabMat, g, [0, 2.22, -0.025], [1.12, 1.05, 1.12]);
+    for (const side of [-1, 1]) {
+      const fold = part(new THREE.CapsuleGeometry(0.085, 0.35, 5, 10), hijabMat, g, [side * 0.205, 1.99, 0.025]);
+      fold.rotation.z = side * 0.10;
+    }
+    part(new THREE.CapsuleGeometry(0.23, 0.32, 5, 10), hijabMat, g, [0, 1.66, 0.12], [1.15, 1, 0.62]);
+  }
+
+  for (const side of [-1, 1]) {
+    part(new THREE.SphereGeometry(0.027, 8, 8), mat(0xf5eee3), g, [side * 0.085, 2.18, 0.218]);
+    part(new THREE.SphereGeometry(0.013, 8, 8), detail, g, [side * 0.085, 2.18, 0.241]);
+  }
+  part(new THREE.SphereGeometry(0.025, 8, 8), skin, g, [0, 2.105, 0.23], [0.8, 1, 1]);
+  part(new THREE.BoxGeometry(0.085, 0.018, 0.025), mat(0x70483d), g, [0, 2.045, 0.222]);
+  part(new THREE.BoxGeometry(0.105, 0.13, 0.018), mat(0xd8dce0), g, [-0.17, 1.53, 0.29]);
+  part(new THREE.BoxGeometry(0.09, 0.045, 0.02), mat(0xf4f1e9), g, [0.17, 1.68, 0.29]);
+
+  // Name Tag
+  const tagCanvas = document.createElement('canvas');
+  tagCanvas.width = 256; tagCanvas.height = 72;
+  const tagCtx = tagCanvas.getContext('2d');
+  tagCtx.fillStyle = 'rgba(16,24,32,0.88)';
+  tagCtx.beginPath(); tagCtx.roundRect(8, 8, 240, 56, 14); tagCtx.fill();
+  tagCtx.strokeStyle = 'rgba(255,255,255,0.55)'; tagCtx.lineWidth = 2; tagCtx.stroke();
+  tagCtx.fillStyle = '#fff'; tagCtx.font = 'bold 30px Arial';
+  tagCtx.textAlign = 'center'; tagCtx.textBaseline = 'middle'; tagCtx.fillText(name, 128, 37);
+
+  const label = new THREE.Sprite(
+    new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(tagCanvas), transparent: true, depthTest: false })
+  );
+  label.position.set(0, 2.85, 0);
+  label.scale.set(1.8, 0.5, 1);
+  g.add(label);
+
+  g.userData = { name, arms, legs, label };
+  return g;
+}
+
+const player = person('DANI', 0, 5, 0xe51e2a, 0x263c55);
+
+const npcDialogs = {
+  ARI: 'Ari: "Pagi Dan! Rak tengah agak berantakan, tolong dicek setelah masuk ya."',
+  IRNA: 'Irna: "Shift pagi ramai nih, siap-siap jaga kasir setelah stok rapi!"',
+  PUJA: 'Puja: "Halo Dani! Semangat kerjanya hari ini, target omzet kita tinggi."',
+  DIKA: 'Dika: "Barang kiriman pagi sudah masuk semua ke dalam toko."',
+  DEPI: 'Depi: "Selamat bertugas Dani! Langsung masuk lewat pintu utama aja."'
+};
+
+const npcs = [
+  person('ARI', -5.5, -17.5, 0xe51e2a, 0x263c55),
+  person('IRNA', 5.5, -17.5, 0xe51e2a, 0x263c55),
+  person('PUJA', -3.2, -19.5, 0xe51e2a, 0x263c55),
+  person('DIKA', 3.2, -19.5, 0xe51e2a, 0x263c55),
+  person('DEPI', 1.6, -16.8, 0xe51e2a, 0x263c55)
+];
+
+// Motor parkir
+function bike(x, z) {
+  const g = new THREE.Group();
+  g.position.set(x, 0, z);
+  scene.add(g);
+  for (const xx of [-0.55, 0.55]) {
+    const w = new THREE.Mesh(new THREE.TorusGeometry(0.28, 0.07, 8, 16), mat(0x171717));
+    w.rotation.y = Math.PI / 2; w.position.set(xx, 0.3, 0); g.add(w);
+  }
+  box(0.9, 0.22, 0.35, 0xc9272e, x, 0.8, z);
+  box(0.45, 0.18, 0.3, 0x20252a, x, 1.05, z - 0.1);
+}
+bike(-7, -8); bike(-5.2, -8);
+
+// --- STATE GAME & EKONOMI ---
+const state = {
+  saldo: 2000000,
+  stamina: 100,
+  day: 1,
+  minutes: 8 * 60, // mulai jam 08:00
+  shelfChecked: false,
+  customersServed: 0,
+  currentAction: null
+};
+
+const clockEl = document.getElementById('clock');
+const moneyEl = document.getElementById('money');
+const statusEl = document.getElementById('status');
+const staminaBar = document.getElementById('stamina-bar');
+const interactBtn = document.getElementById('interact');
+const toastEl = document.getElementById('toast');
+let toastTimer = null;
+
+function showToast(msg, color = '#38d97b') {
+  toastEl.textContent = msg;
+  toastEl.style.borderLeftColor = color;
+  toastEl.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => toastEl.classList.remove('show'), 3200);
+}
+
+function updateMoneyUI() {
+  moneyEl.innerHTML = `Saldo:<br><b>Rp${state.saldo.toLocaleString('id-ID')}</b>`;
+}
+
+// Toggle Help di HP
+const helpBtn = document.getElementById('help-toggle');
+const helpBox = document.getElementById('help');
+helpBtn.addEventListener('click', () => helpBox.classList.toggle('open'));
+
+// --- KONTROL INPUT (KEYBOARD, JOYSTICK, TOUCH CAMERA) ---
+const keys = {};
+addEventListener('keydown', e => {
+  const k = e.key.toLowerCase();
+  keys[k] = true;
+  if (k === ' ' || k === 'e') triggerAction();
+});
+addEventListener('keyup', e => keys[e.key.toLowerCase()] = false);
+
+let joy = { x: 0, y: 0 }, running = false;
+const stick = document.getElementById('stick');
+const knob = document.getElementById('knob');
+let stickPointer = null;
+
+function joyMove(e) {
+  const r = stick.getBoundingClientRect();
+  let x = e.clientX - (r.left + r.width / 2);
+  let y = e.clientY - (r.top + r.height / 2);
+  const len = Math.hypot(x, y), max = 42;
+  if (len > max) { x = x / len * max; y = y / len * max; }
+  joy.x = x / max;
+  joy.y = y / max;
+  knob.style.transform = `translate(${x}px,${y}px)`;
+}
+
+stick.addEventListener('pointerdown', e => {
+  e.preventDefault();
+  stickPointer = e.pointerId;
+  stick.setPointerCapture(e.pointerId);
+  joyMove(e);
+});
+stick.addEventListener('pointermove', e => {
+  if (e.pointerId === stickPointer) joyMove(e);
+});
+function resetStick() {
+  stickPointer = null;
+  joy = { x: 0, y: 0 };
+  knob.style.transform = '';
+}
+['pointerup', 'pointercancel', 'lostpointercapture'].forEach(ev => stick.addEventListener(ev, resetStick));
+
+const runBtn = document.getElementById('run');
+runBtn.addEventListener('pointerdown', e => {
+  e.preventDefault();
+  running = true;
+  runBtn.setPointerCapture(e.pointerId);
+});
+['pointerup', 'pointercancel', 'lostpointercapture'].forEach(ev => runBtn.addEventListener(ev, () => running = false));
+
+// Putar kamera dengan Mouse MAUPUN Sentuhan Layar (HP)
+let yaw = 0, camPointer = null, lastX = 0;
+renderer.domElement.addEventListener('pointerdown', e => {
+  if (e.pointerId !== stickPointer) {
+    camPointer = e.pointerId;
+    lastX = e.clientX;
+  }
+});
+addEventListener('pointermove', e => {
+  if (e.pointerId === camPointer) {
+    yaw -= (e.clientX - lastX) * 0.007;
+    lastX = e.clientX;
+  }
+});
+addEventListener('pointerup', e => { if (e.pointerId === camPointer) camPointer = null; });
+addEventListener('pointercancel', e => { if (e.pointerId === camPointer) camPointer = null; });
+
+// --- LOGIKA AKSI KONTEKSTUAL ---
+function triggerAction() {
+  const act = state.currentAction;
+  if (!act) {
+    showToast('Dekati rekan kerja, rak barang, atau meja kasir dulu.', '#ffd21c');
+    return;
+  }
+
+  if (act.type === 'npc') {
+    const name = act.target.userData.name;
+    // Hadapkan NPC ke Dani saat diajak bicara
+    act.target.lookAt(player.position.x, 0, player.position.z);
+    showToast(npcDialogs[name] || `${name}: "Halo Dani!"`, '#4cc9f0');
+  } else if (act.type === 'shelf') {
+    if (state.stamina < 12) {
+      showToast('Stamina terlalu rendah! Istirahat sebentar dulu.', '#ff595e');
+      return;
+    }
+    state.stamina = Math.max(0, state.stamina - 12);
+    state.shelfChecked = true;
+    state.saldo += 25000;
+    updateMoneyUI();
+    showToast('Rak produk berhasil dirapikan! Bonus shift +Rp25.000', '#38d97b');
+  } else if (act.type === 'cashier') {
+    if (state.stamina < 10) {
+      showToast('Stamina habis! Tunggu pulih sebelum melayani kasir.', '#ff595e');
+      return;
+    }
+    state.stamina = Math.max(0, state.stamina - 10);
+    state.customersServed += 1;
+    const tip = state.shelfChecked ? 50000 : 30000;
+    state.saldo += tip;
+    updateMoneyUI();
+    showToast(`Transaksi kasir #${state.customersServed} selesai! +Rp${tip.toLocaleString('id-ID')}`, '#38d97b');
+  }
+}
+
+interactBtn.addEventListener('click', triggerAction);
+
+// --- DETEKSI TABRAKAN (COLLISION) ---
+function resolveCollisions(pos) {
+  const r = 0.42; // radius tubuh pemain
+  for (const c of colliders) {
+    if (pos.x + r > c.minX && pos.x - r < c.maxX && pos.z + r > c.minZ && pos.z - r < c.maxZ) {
+      const overlapLeft = (pos.x + r) - c.minX;
+      const overlapRight = c.maxX - (pos.x - r);
+      const overlapTop = (pos.z + r) - c.minZ;
+      const overlapBottom = c.maxZ - (pos.z - r);
+      const minOverlap = Math.min(overlapLeft, overlapRight, overlapTop, overlapBottom);
+      if (minOverlap === overlapLeft) pos.x = c.minX - r;
+      else if (minOverlap === overlapRight) pos.x = c.maxX + r;
+      else if (minOverlap === overlapTop) pos.z = c.minZ - r;
+      else if (minOverlap === overlapBottom) pos.z = c.maxZ + r;
+    }
+  }
+}
+
+// --- LOOP UTAMA ANIMASI ---
+const clock = new THREE.Clock();
+let elapsed = 0;
+
+function animate() {
+  requestAnimationFrame(animate);
+  const dt = Math.min(clock.getDelta(), 0.05);
+  elapsed += dt;
+
+  // Input gerak
+  const isSprintInput = running || keys.shift;
+  const fwd = (keys.w || keys.arrowup ? -1 : 0) + (keys.s || keys.arrowdown ? 1 : 0) + joy.y;
+  const side = (keys.d || keys.arrowright ? 1 : 0) + (keys.a || keys.arrowleft ? -1 : 0) + joy.x;
+  const moveVec = new THREE.Vector3(side, 0, fwd);
+  const isMoving = moveVec.lengthSq() > 0.01;
+
+  // Stamina & Kecepatan
+  const canSprint = isSprintInput && isMoving && state.stamina > 2;
+  if (canSprint) {
+    state.stamina = Math.max(0, state.stamina - dt * 24);
+  } else {
+    state.stamina = Math.min(100, state.stamina + dt * (isMoving ? 6 : 16));
+  }
+  staminaBar.style.width = `${state.stamina}%`;
+  staminaBar.style.background = state.stamina < 25 ? '#ff595e' : '#38d97b';
+
+  if (isMoving) {
+    moveVec.normalize().applyAxisAngle(new THREE.Vector3(0, 1, 0), yaw);
+    const speed = canSprint ? 6.2 : 3.4;
+    player.position.addScaledVector(moveVec, dt * speed);
+    player.rotation.y = Math.atan2(moveVec.x, moveVec.z);
+
+    const swing = Math.sin(elapsed * (canSprint ? 13 : 8)) * 0.5;
+    player.userData.legs.forEach((p, i) => p.rotation.x = i === 0 ? swing : -swing);
+    player.userData.arms.forEach((p, i) => p.rotation.x = i === 0 ? -swing : swing);
+  } else {
+    // Kembalikan pose anggota badan saat diam
+    player.userData.legs.forEach(p => p.rotation.x *= 0.8);
+    player.userData.arms.forEach(p => p.rotation.x *= 0.8);
+  }
+
+  // Batas dunia & tabrakan dinding
+  player.position.x = THREE.MathUtils.clamp(player.position.x, -9.5, 9.5);
+  player.position.z = THREE.MathUtils.clamp(player.position.z, -28.4, 34);
+  resolveCollisions(player.position);
+
+  // Animasi pintu toko otomatis terbuka saat pemain dekat pintu
+  const doorPos = new THREE.Vector3(0, 0, shopZ + 3.45);
+  const nearDoor = player.position.distanceTo(doorPos) < 3.4;
+  const targetDoorOffset = nearDoor ? 1.65 : 0.63;
+  doorLeft.position.x = THREE.MathUtils.lerp(doorLeft.position.x, -targetDoorOffset, 0.12);
+  doorRight.position.x = THREE.MathUtils.lerp(doorRight.position.x, targetDoorOffset, 0.12);
+
+  // Animasi marker lantai
+  shelfMarker.rotation.z = elapsed * 1.5;
+  cashierMarker.rotation.z = -elapsed * 1.5;
+
+  // Kamera mengikuti pemain (lebih dekat saat di dalam toko agar tidak terhalang atap)
+  const insideShop = player.position.z < shopZ + 3.2;
+  const camDist = insideShop ? 6.2 : 12.5;
+  const camHeight = insideShop ? 3.2 : 6.4;
+  const target = player.position.clone();
+  const desired = new THREE.Vector3(Math.sin(yaw) * camDist, camHeight, Math.cos(yaw) * camDist);
+  camera.position.lerp(target.clone().add(desired), 0.1);
+  camera.lookAt(target.x, target.y + 1.2, target.z);
+
+  // Evaluasi Interaksi Terdekat & Update UI Tombol AKSI
+  const nearestNpc = npcs
+    .map(n => ({ n, d: n.position.distanceTo(player.position) }))
+    .sort((a, b) => a.d - b.d)[0];
+
+  const distShelf = player.position.distanceTo(shelfSpot);
+  const distCashier = player.position.distanceTo(cashierSpot);
+
+  if (nearestNpc && nearestNpc.d < 2.8) {
+    state.currentAction = { type: 'npc', target: nearestNpc.n };
+    interactBtn.textContent = `SAPA\n${nearestNpc.n.userData.name}`;
+    interactBtn.classList.add('ready');
+    statusEl.textContent = `Dekat ${nearestNpc.n.userData.name} — Tekan SAPA untuk mengobrol`;
+  } else if (distShelf < 2.1) {
+    state.currentAction = { type: 'shelf' };
+    interactBtn.textContent = 'CEK\nRAK';
+    interactBtn.classList.add('ready');
+    statusEl.textContent = 'Area Rak Produk — Tekan CEK RAK untuk merapikan stok';
+  } else if (distCashier < 2.2) {
+    state.currentAction = { type: 'cashier' };
+    interactBtn.textContent = 'LAYANI\nKASIR';
+    interactBtn.classList.add('ready');
+    statusEl.textContent = 'Meja Kasir — Tekan LAYANI KASIR untuk transaksi pembeli';
+  } else {
+    state.currentAction = null;
+    interactBtn.textContent = 'AKSI';
+    interactBtn.classList.remove('ready');
+    if (insideShop) {
+      statusEl.textContent = state.shelfChecked
+        ? 'Di Dalam Toko • Menuju Meja Kasir (kanan depan)'
+        : 'Di Dalam Toko • Cek Rak Barang (lingkaran kuning) atau Kasir';
+    } else {
+      statusEl.textContent = 'Halaman Toko • Masuk lewat pintu kaca depan untuk mulai shift';
+    }
+  }
+
+  // Sistem Waktu & Pergantian Hari (1 detik nyata = 1 menit game)
+  state.minutes += dt;
+  if (state.minutes >= 24 * 60) {
+    state.minutes -= 24 * 60;
+    state.day += 1;
+    state.saldo += 150000;
+    updateMoneyUI();
+    showToast(`Hari ${state.day} dimulai! Gaji pokok harian +Rp150.000`, '#ffd21c');
+  }
+  const hh = String(Math.floor(state.minutes / 60)).padStart(2, '0');
+  const mm = String(Math.floor(state.minutes % 60)).padStart(2, '0');
+  const areaLabel = insideShop ? 'Dalam Toko' : 'Halaman';
+  clockEl.innerHTML = `Hari ${state.day} • ${hh}:${mm}<br><span style="color:#a7d8f0">Area: ${areaLabel}</span>`;
+
+  renderer.render(scene, camera);
+}
+
+animate();
+
+addEventListener('resize', () => {
+  camera.aspect = innerWidth / innerHeight;
+  camera.updateProjectionMatrix();
+  renderer.setSize(innerWidth, innerHeight);
+});
 </script>
-</body></html>
+</body>
+</html>
