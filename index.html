@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<meta name="theme-color" content="#071d2a">
+<title>AQUARIUM 3D — Aquascape</title>
+<style>
+  *{box-sizing:border-box} html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#061925;color:#e9fbff;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
+  #scene{position:fixed;inset:0} canvas{display:block}
+  .top{position:fixed;top:env(safe-area-inset-top,0);left:0;right:0;padding:14px 16px;display:flex;justify-content:space-between;align-items:center;pointer-events:none}
+  .brand{font-weight:800;letter-spacing:1.5px;font-size:14px;text-shadow:0 2px 10px #00131d}
+  .status{font-size:11px;color:#b7e8ef;background:#062a3cbb;border:1px solid #7ed9e344;padding:7px 10px;border-radius:20px}
+  .panel{position:fixed;left:12px;right:12px;bottom:calc(12px + env(safe-area-inset-bottom,0));padding:13px;background:linear-gradient(145deg,#082c3beF,#061b2beF);border:1px solid #8be6ef44;border-radius:20px;box-shadow:0 10px 35px #00111dcc}
+  .stats{display:flex;justify-content:space-between;gap:8px;margin-bottom:11px;font-size:11px;color:#b8dce5}
+  .stats strong{display:block;color:#fff;font-size:14px;margin-top:2px}
+  .actions{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+  button{border:1px solid #70d6df55;border-radius:13px;background:#10475a;color:#efffff;padding:12px 6px;font-weight:700;font-size:12px;min-height:44px;cursor:pointer}
+  button:active{transform:scale(.97);background:#16708a}
+  button.primary{background:linear-gradient(135deg,#16a6a1,#08718e);border-color:#7df4e8}
+  .hint{font-size:10px;color:#a8d1dc;text-align:center;margin-top:9px}
+  #toast{position:fixed;top:68px;left:50%;transform:translateX(-50%);background:#082c3bee;border:1px solid #82e5df88;border-radius:20px;padding:9px 14px;font-size:12px;opacity:0;transition:opacity .25s;pointer-events:none;white-space:nowrap}
+  #loading{position:fixed;inset:0;display:grid;place-items:center;background:#061925;z-index:5;text-align:center;padding:25px}
+  #loading small{display:block;color:#9dcbd4;margin-top:8px}
+  @media(min-width:700px){.panel{max-width:520px;left:50%;right:auto;width:calc(100% - 24px);transform:translateX(-50%)}}
+</style>
+</head>
+<body>
+<div id="scene"></div>
+<div class="top"><div class="brand">AQUARIUM <span style="color:#69e2d7">3D</span></div><div class="status">● AQUASCAPE MODE</div></div>
+<div id="toast"></div>
+<div class="panel">
+  <div class="stats">
+    <div>IKAN<strong id="fishCount">5 ekor</strong></div>
+    <div>PAKAN<strong id="foodCount">0 butir</strong></div>
+    <div>KESEHATAN AIR<strong>Baik</strong></div>
+  </div>
+  <div class="actions">
+    <button class="primary" id="feed">🍽️ Beri makan</button>
+    <button id="addFish">🐠 Tambah ikan</button>
+    <button id="reset">↻ Atur ulang</button>
+  </div>
+  <div class="hint">Sentuh layar untuk menjatuhkan pakan • Geser untuk memutar tampilan</div>
+</div>
+<div id="loading"><div><div style="font-size:42px">🐠</div><b>Menyiapkan AQUARIUM 3D</b><small>Memuat dunia aquascape...</small></div></div>
+<script type="module">
+import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
+
+const host=document.getElementById('scene');
+const scene=new THREE.Scene();
+scene.background=new THREE.Color(0x062638);
+scene.fog=new THREE.Fog(0x062638,12,28);
+const camera=new THREE.PerspectiveCamera(43,innerWidth/innerHeight,.1,100);
+camera.position.set(0,4.1,11.8);
+const renderer=new THREE.WebGLRenderer({antialias:true,alpha:false});
+renderer.setPixelRatio(Math.min(devicePixelRatio,1.7));
+renderer.setSize(innerWidth,innerHeight);
+renderer.shadowMap.enabled=true;
+renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+renderer.outputColorSpace=THREE.SRGBColorSpace;
+host.appendChild(renderer.domElement);
+
+scene.add(new THREE.HemisphereLight(0x9ceeff,0x163b2e,2.0));
+const key=new THREE.DirectionalLight(0xb5f7ff,2.2);key.position.set(-4,8,5);key.castShadow=true;scene.add(key);
+const glow=new THREE.PointLight(0x20b9d0,16,18);glow.position.set(0,4,1);scene.add(glow);
+
+// Aquarium glass-like enclosure
+const tank=new THREE.Group();scene.add(tank);
+const waterMat=new THREE.MeshPhysicalMaterial({color:0x087c9b,transparent:true,opacity:.12,roughness:.08,metalness:.05,side:THREE.DoubleSide,depthWrite:false});
+const glassMat=new THREE.MeshPhysicalMaterial({color:0x9beeff,transparent:true,opacity:.12,roughness:.05,metalness:0,side:THREE.DoubleSide});
+function box(w,h,d,mat,x,y,z){const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mat);m.position.set(x,y,z);m.castShadow=true;m.receiveShadow=true;tank.add(m);return m}
+const floor=box(10,.25,5.4,new THREE.MeshStandardMaterial({color:0x273d34,roughness:1}),0,-1.35,0);
+box(10,.12,.12,glassMat,0,1.65,-2.7);box(10,.12,.12,glassMat,0,1.65,2.7);
+box(.12,3,.12,glassMat,-5,0,-2.7);box(.12,3,.12,glassMat,5,0,-2.7);
+box(.12,3,.12,glassMat,-5,0,2.7);box(.12,3,.12,glassMat,5,0,2.7);
+const back=box(9.9,2.9,.05,new THREE.MeshStandardMaterial({color:0x07516a,roughness:.9}),0,.1,-2.68);
+
+// Substrate sand
+const sand=new THREE.Mesh(new THREE.BoxGeometry(9.8,.12,5.1),new THREE.MeshStandardMaterial({color:0xb7a77c,roughness:1}));sand.position.set(0,-1.18,0);sand.receiveShadow=true;tank.add(sand);
+
+// stones
+const stoneMat=new THREE.MeshStandardMaterial({color:0x52645c,roughness:.95});
+for(let i=0;i<13;i++){
+ const r=.25+Math.random()*.5;
+ const s=new THREE.Mesh(new THREE.DodecahedronGeometry(r,0),stoneMat);
+ s.position.set(-4.2+Math.random()*8.4,-1.08+r*.45,-1.9+Math.random()*3.8);
+ s.scale.set(1,.55+Math.random()*.5,.8);s.rotation.set(Math.random(),Math.random(),Math.random());s.castShadow=true;s.receiveShadow=true;tank.add(s);
+}
+// plants: stems and leaf clusters
+const greens=[0x267c50,0x39a66c,0x155c43,0x67a84d,0x208c72];
+for(let p=0;p<28;p++){
+ const x=-4.5+Math.random()*9,z=-2.25+Math.random()*4.5;
+ const height=.5+Math.random()*1.3;
+ const mat=new THREE.MeshStandardMaterial({color:greens[p%greens.length],roughness:.8,side:THREE.DoubleSide});
+ const stem=new THREE.Mesh(new THREE.CylinderGeometry(.025,.045,height,6),mat);
+ stem.position.set(x,-1.08+height/2,z);stem.rotation.z=(Math.random()-.5)*.25;tank.add(stem);
+ for(let j=0;j<4;j++){
+  const leaf=new THREE.Mesh(new THREE.SphereGeometry(.12+Math.random()*.09,8,6),mat);
+  leaf.scale.set(.55,1.8,.45);leaf.position.set(x+(Math.random()-.5)*.35,-1.0+Math.random()*height,z);leaf.rotation.z=(Math.random()-.5)*1.2;tank.add(leaf);
+ }
+}
+// fish model group, pointed nose toward +X
+const fishMats=[0xff9d3b,0xffd34e,0x36c9d0,0xff6f91,0xb69cff,0xf3f2df];
+const fishes=[];
+function makeFish(){
+ const g=new THREE.Group();
+ const color=fishMats[Math.floor(Math.random()*fishMats.length)];
+ const body=new THREE.Mesh(new THREE.SphereGeometry(.34,18,12),new THREE.MeshStandardMaterial({color,roughness:.35,metalness:.08}));
+ body.scale.set(1.35,.72,.62);body.castShadow=true;g.add(body);
+ const tail=new THREE.Mesh(new THREE.ConeGeometry(.22,.48,3),new THREE.MeshStandardMaterial({color,roughness:.4}));
+ tail.rotation.z=Math.PI/2;tail.position.x=-.58;tail.scale.set(1,.9,.75);g.add(tail);
+ const finMat=new THREE.MeshStandardMaterial({color,transparent:true,opacity:.8,side:THREE.DoubleSide});
+ const fin=new THREE.Mesh(new THREE.ConeGeometry(.13,.32,3),finMat);fin.position.set(-.05,.27,0);fin.rotation.z=Math.PI;g.add(fin);
+ const eyeMat=new THREE.MeshStandardMaterial({color:0x06131a});
+ for(const side of [-1,1]){const eye=new THREE.Mesh(new THREE.SphereGeometry(.045,8,8),eyeMat);eye.position.set(.31,.09,side*.17);g.add(eye)}
+ g.position.set(-3+Math.random()*6,-.2+Math.random()*1.1,-1.8+Math.random()*3.6);
+ g.scale.setScalar(.75+Math.random()*.55);
+ tank.add(g);
+ fishes.push({g,speed:.55+Math.random()*.55,phase:Math.random()*6.28,homeY:g.position.y});
+}
+for(let i=0;i<5;i++)makeFish();
+
+// bubbles
+const bubbles=[];
+const bubbleMat=new THREE.MeshBasicMaterial({color:0x9cefff,transparent:true,opacity:.42});
+for(let i=0;i<45;i++){
+ const b=new THREE.Mesh(new THREE.SphereGeometry(.025+Math.random()*.035,8,8),bubbleMat);
+ b.position.set(-4.7+Math.random()*9.4,-1+Math.random()*2.8,-2.4+Math.random()*4.8);tank.add(b);
+ bubbles.push(b);
+}
+// food pellets
+const foods=[];
+const foodMat=new THREE.MeshStandardMaterial({color:0xb58b3d,roughness:.8});
+function dropFood(x=0,z=0){
+ for(let i=0;i<7;i++){
+  const f=new THREE.Mesh(new THREE.SphereGeometry(.055,8,8),foodMat);
+  f.position.set(x+(Math.random()-.5)*.8,1.15,z+(Math.random()-.5)*.6);
+  tank.add(f);foods.push({m:f,v:.3+Math.random()*.25});
+ }
+ document.getElementById('foodCount').textContent=foods.length+' butir';
+}
+function toast(t){const el=document.getElementById('toast');el.textContent=t;el.style.opacity=1;clearTimeout(toast.timer);toast.timer=setTimeout(()=>el.style.opacity=0,1700)}
+function updateCount(){document.getElementById('fishCount').textContent=fishes.length+' ekor'}
+document.getElementById('feed').onclick=()=>{dropFood();toast('Pakan dijatuhkan ke dalam akuarium!')};
+document.getElementById('addFish').onclick=()=>{if(fishes.length>=14){toast('Jumlah ikan maksimum 14 ekor');return}makeFish();updateCount();toast('Ikan baru ditambahkan!')};
+function reset(){fishes.forEach(f=>tank.remove(f.g));fishes.length=0;for(let i=0;i<5;i++)makeFish();foods.forEach(f=>tank.remove(f.m));foods.length=0;document.getElementById('foodCount').textContent='0 butir';updateCount();toast('Akuarium diatur ulang')}
+document.getElementById('reset').onclick=reset;
+renderer.domElement.addEventListener('pointerdown',e=>{if(e.target.closest?.('.panel'))return;const rect=renderer.domElement.getBoundingClientRect();const x=((e.clientX-rect.left)/rect.width-.5)*7;const z=((e.clientY-rect.top)/rect.height-.5)*2;dropFood(x,z);toast('Pakan dijatuhkan!')});
+
+// drag to rotate camera
+let dragging=false,lastX=0,rot=0;
+renderer.domElement.addEventListener('pointerdown',e=>{dragging=true;lastX=e.clientX});
+addEventListener('pointerup',()=>dragging=false);
+addEventListener('pointermove',e=>{if(dragging){rot+=(e.clientX-lastX)*.004;lastX=e.clientX}});
+const clock=new THREE.Clock();
+function animate(){
+ requestAnimationFrame(animate);const t=clock.getElapsedTime();
+ fishes.forEach((f,i)=>{
+  f.g.position.x+=Math.sin(t*f.speed+f.phase)*.006;
+  f.g.position.y=f.homeY+Math.sin(t*1.5+f.phase)*.13;
+  f.g.position.z+=Math.cos(t*.7+f.phase)*.002;
+  f.g.rotation.y=Math.sin(t*.7+f.phase)*.35;
+  f.g.rotation.z=Math.sin(t*2+f.phase)*.045;
+  const near=foods.find(food=>food.m.position.distanceTo(f.g.position)<1.2);
+  if(near){f.g.position.y+=(near.m.position.y-f.g.position.y)*.002}
+ });
+ for(let i=foods.length-1;i>=0;i--){const f=foods[i];f.m.position.y-=f.v*.016;if(f.m.position.y<-.98){tank.remove(f.m);foods.splice(i,1)}}
+ bubbles.forEach((b,i)=>{b.position.y+=.009+(i%4)*.002;if(b.position.y>1.5)b.position.y=-1.2;b.position.x+=Math.sin(t+i)*.0008});
+ tank.rotation.y=rot*.35;
+ renderer.render(scene,camera);
+}
+animate();
+addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)});
+document.getElementById('loading').style.display='none';
+</script>
+</body>
+</html>
