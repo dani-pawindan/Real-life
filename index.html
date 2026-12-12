@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
-<title>REAL LIFE INDONESIA — Prototype 7</title>
+<title>REAL LIFE INDONESIA — Prototype 8</title>
 <style>
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
   html, body {
@@ -124,7 +124,7 @@
   <b>Kontrol Permainan</b><br>
   • <b>HP:</b> Joystick kiri jalan, geser layar kanan putar kamera.<br>
   • <b>PC:</b> WASD / Panah gerak, Shift lari, Spasi/E aksi.<br>
-  • <b>Aktivitas:</b> Dika angkat barang, Ari lap kaca, Irna nyapu, Depi & Puja layani kasir.
+  • <b>Kunjungan:</b> Mobil Gran Max datang parkir & Korwil mampir cek toko!
 </div>
 
 <div id="toast"></div>
@@ -371,8 +371,60 @@ const shelfMarker = createMarker(shelfSpot.x, shelfSpot.z, 0xffd21c);
 const snackMarker = createMarker(snackSpot.x, snackSpot.z, 0x38bdf8);
 const cashierMarker = createMarker(cashierSpot.x, cashierSpot.z, 0x38d97b);
 
-// --- KARAKTER & SERAGAM KRU ALFAMART ---
-function person(name, x, z, shirt, pants, isPlayer = false) {
+// --- MOBIL GRAN MAX YANG DATANG & PARKIR DI DEPAN TOKO ---
+function createGranMax() {
+  const car = new THREE.Group();
+  const bodyWhite = mat(0xf4f6f8, 0.35, 0.15);
+  const cabinWhite = mat(0xeef1f5, 0.35, 0.15);
+  const glassDark = mat(0x233442, 0.15, 0.4);
+  const bumperMat = mat(0x262b30, 0.8, 0.1);
+  const tireMat = mat(0x14171a, 0.9, 0.05);
+
+  function part(geo, m, pos, rot) {
+    const mesh = new THREE.Mesh(geo, m);
+    mesh.position.set(...pos);
+    if (rot) mesh.rotation.set(...rot);
+    mesh.castShadow = true;
+    mesh.receiveShadow = true;
+    car.add(mesh);
+    return mesh;
+  }
+
+  // Kabin depan & bodi belakang Gran Max
+  part(new THREE.BoxGeometry(1.78, 1.35, 1.55), cabinWhite, [0, 0.95, 1.05]);
+  part(new THREE.BoxGeometry(1.82, 1.85, 2.35), bodyWhite, [0, 1.25, -0.85]);
+  // Kaca depan & samping kabin
+  part(new THREE.BoxGeometry(1.56, 0.58, 0.08), glassDark, [0, 1.25, 1.81], [-0.15, 0, 0]);
+  part(new THREE.BoxGeometry(0.06, 0.52, 0.95), glassDark, [-0.90, 1.25, 1.12]);
+  part(new THREE.BoxGeometry(0.06, 0.52, 0.95), glassDark, [0.90, 1.25, 1.12]);
+  // Bumper & lampu depan
+  part(new THREE.BoxGeometry(1.86, 0.34, 0.22), bumperMat, [0, 0.42, 1.86]);
+  part(new THREE.BoxGeometry(0.32, 0.18, 0.06), mat(0xfff3b0, 0.2, 0.1), [-0.62, 0.65, 1.84]);
+  part(new THREE.BoxGeometry(0.32, 0.18, 0.06), mat(0xfff3b0, 0.2, 0.1), [0.62, 0.65, 1.84]);
+  // Lis aksen merah-kuning-biru di bodi Gran Max
+  part(new THREE.BoxGeometry(1.85, 0.12, 2.38), mat(0xe51e2a), [0, 1.55, -0.85]);
+  part(new THREE.BoxGeometry(1.85, 0.08, 2.38), mat(0xffd21c), [0, 1.44, -0.85]);
+  part(new THREE.BoxGeometry(1.85, 0.08, 2.38), mat(0x1769aa), [0, 1.35, -0.85]);
+
+  // 4 Roda
+  const wheels = [];
+  for (const wx of [-0.92, 0.92]) {
+    for (const wz of [1.15, -1.25]) {
+      const w = part(new THREE.CylinderGeometry(0.36, 0.36, 0.24, 16), tireMat, [wx, 0.36, wz], [0, 0, Math.PI / 2]);
+      wheels.push(w);
+    }
+  }
+
+  scene.add(car);
+  return { group: car, wheels };
+}
+
+const granMax = createGranMax();
+const parkSpot = new THREE.Vector3(5.6, 0, shopFrontZ + 3.6);
+const carStartSpot = new THREE.Vector3(5.6, 0, 26);
+
+// --- KARAKTER & SERAGAM ---
+function person(name, x, z, shirt, pants, isPlayer = false, isKorwil = false) {
   const g = new THREE.Group();
   g.position.set(x, 0, z);
   scene.add(g);
@@ -404,7 +456,7 @@ function person(name, x, z, shirt, pants, isPlayer = false) {
   g.add(bodyRig);
 
   part(new THREE.CylinderGeometry(0.29, 0.34, 0.78, 16), shirtMat, bodyRig, [0, 1.43, 0]);
-  part(new THREE.CylinderGeometry(0.296, 0.296, 0.06, 16), mat(0x1769aa), bodyRig, [0, 1.80, 0]);
+  part(new THREE.CylinderGeometry(0.296, 0.296, 0.06, 16), mat(isKorwil ? 0xffd21c : 0x1769aa), bodyRig, [0, 1.80, 0]);
   part(new THREE.CylinderGeometry(0.30, 0.30, 0.12, 16), pantsMat, bodyRig, [0, 1.02, 0]);
   part(new THREE.CylinderGeometry(0.105, 0.12, 0.17, 12), skin, bodyRig, [0, 1.91, 0]);
   if (isPlayer) {
@@ -448,15 +500,16 @@ function person(name, x, z, shirt, pants, isPlayer = false) {
   }
   part(new THREE.SphereGeometry(0.025, 8, 8), skin, headRig, [0, -0.055, 0.23], [0.8, 1, 1]);
   part(new THREE.BoxGeometry(0.085, 0.018, 0.025), mat(0x70483d), headRig, [0, -0.115, 0.222]);
-  part(new THREE.BoxGeometry(0.11, 0.13, 0.018), mat(0x1769aa), bodyRig, [-0.17, 1.53, 0.29]);
+  part(new THREE.BoxGeometry(0.11, 0.13, 0.018), mat(isKorwil ? 0xffd21c : 0x1769aa), bodyRig, [-0.17, 1.53, 0.29]);
   part(new THREE.BoxGeometry(0.095, 0.048, 0.022), mat(0xffd21c), bodyRig, [0.17, 1.68, 0.29]);
 
   const tagCanvas = document.createElement('canvas');
   tagCanvas.width = 256; tagCanvas.height = 72;
   const tagCtx = tagCanvas.getContext('2d');
-  tagCtx.fillStyle = 'rgba(16,24,32,0.88)';
+  tagCtx.fillStyle = isKorwil ? 'rgba(140, 22, 32, 0.92)' : 'rgba(16,24,32,0.88)';
   tagCtx.beginPath(); tagCtx.roundRect(8, 8, 240, 56, 14); tagCtx.fill();
-  tagCtx.strokeStyle = 'rgba(255,255,255,0.55)'; tagCtx.lineWidth = 2; tagCtx.stroke();
+  tagCtx.strokeStyle = isKorwil ? '#ffd21c' : 'rgba(255,255,255,0.55)';
+  tagCtx.lineWidth = 2.5; tagCtx.stroke();
   tagCtx.fillStyle = '#fff'; tagCtx.font = 'bold 28px Arial';
   tagCtx.textAlign = 'center'; tagCtx.textBaseline = 'middle'; tagCtx.fillText(name, 128, 37);
 
@@ -471,7 +524,11 @@ function person(name, x, z, shirt, pants, isPlayer = false) {
   return g;
 }
 
-const player = person('DANI', 0, 2, 0xe51e2a, 0x263c55, true);
+const player = person('DANI', 0, 2, 0xe51e2a, 0x263c55, true, false);
+
+// Karakter KORWIL (kemeja/seragam formal gelap dengan aksen emas/merah)
+const korwil = person('KORWIL', parkSpot.x - 1.1, parkSpot.z, 0x1b2d45, 0x161b22, false, true);
+korwil.visible = false;
 
 const dika = person('DIKA', -2.6, shopCenterZ - 2.3, 0xe51e2a, 0x263c55);
 const carriedBox = new THREE.Mesh(new THREE.BoxGeometry(0.48, 0.38, 0.48), mat(0xc69458));
@@ -498,14 +555,15 @@ broomGroup.add(broomHead);
 const depi = person('DEPI', 2.8, shopCenterZ + 0.85, 0xe51e2a, 0x263c55);
 const puja = person('PUJA', 4.0, shopCenterZ + 0.85, 0xe51e2a, 0x263c55);
 
-const npcs = [dika, ari, irna, depi, puja];
+const npcs = [dika, ari, irna, depi, puja, korwil];
 
 const npcDialogs = {
   DIKA: 'Dika: "Lagi angkat kardus stok nih Dan, biar rak gak kosong!"',
   ARI: 'Ari: "Kaca etalase depan wajib kinclong biar pembeli makin tertarik mampir."',
   IRNA: 'Irna: "Lagi nyapu area lantai dulu nih Dan biar bebas debu dan remah."',
   DEPI: 'Depi: "Selamat datang di Alfamart! Kasir siap melayani pembeli."',
-  PUJA: 'Puja: "Pembeli yang habis belanja langsung kita layani di kasir ya!"'
+  PUJA: 'Puja: "Pembeli yang habis belanja langsung kita layani di kasir ya!"',
+  KORWIL: 'Korwil: "Bagus! Pastikan stok rapi, lantai bersih, dan kasir sigap melayani pelanggan."'
 };
 
 // --- CUSTOMER ---
@@ -580,8 +638,14 @@ const state = {
   shelfChecked: false,
   customersServed: 0,
   snackToggle: false,
-  currentAction: null
+  currentAction: null,
+  // Status kunjungan Gran Max & Korwil: 'approaching' | 'parked' | 'leaving'
+  visitPhase: 'approaching',
+  visitTimer: 0,
+  korwilRewardGiven: false
 };
+
+granMax.group.position.set(carStartSpot.x, 0, carStartSpot.z);
 
 const clockEl = document.getElementById('clock');
 const moneyEl = document.getElementById('money');
@@ -596,7 +660,7 @@ function showToast(msg, color = '#38d97b') {
   toastEl.style.borderLeftColor = color;
   toastEl.classList.add('show');
   clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => toastEl.classList.remove('show'), 3200);
+  toastTimer = setTimeout(() => toastEl.classList.remove('show'), 3400);
 }
 
 function updateMoneyUI() {
@@ -642,7 +706,6 @@ const runBtn = document.getElementById('run');
 runBtn.addEventListener('pointerdown', e => { e.preventDefault(); running = true; runBtn.setPointerCapture(e.pointerId); });
 ['pointerup', 'pointercancel', 'lostpointercapture'].forEach(ev => runBtn.addEventListener(ev, () => running = false));
 
-// Kontrol Kamera: geser horizontal (yaw) & vertikal (pitch)
 let yaw = 0, pitch = 0.36, camPointer = null, lastX = 0, lastY = 0;
 renderer.domElement.addEventListener('pointerdown', e => {
   if (e.pointerId !== stickPointer) {
@@ -665,12 +728,20 @@ addEventListener('pointercancel', e => { if (e.pointerId === camPointer) camPoin
 function triggerAction() {
   const act = state.currentAction;
   if (!act) {
-    showToast('Dekati rekan kerja, rak barang, chiller snack, atau meja kasir.', '#ffd21c');
+    showToast('Dekati rekan kerja, Korwil, rak barang, chiller snack, atau kasir.', '#ffd21c');
     return;
   }
   if (act.type === 'npc') {
     const name = act.target.userData.name;
-    showToast(npcDialogs[name] || `${name}: "Halo Dani!"`, '#4cc9f0');
+    if (name === 'KORWIL' && !state.korwilRewardGiven) {
+      state.korwilRewardGiven = true;
+      const bonus = state.shelfChecked ? 75000 : 40000;
+      state.saldo += bonus;
+      updateMoneyUI();
+      showToast(`${npcDialogs.KORWIL} • Bonus inspeksi +Rp${bonus.toLocaleString('id-ID')}`, '#ffd21c');
+    } else {
+      showToast(npcDialogs[name] || `${name}: "Halo Dani!"`, '#4cc9f0');
+    }
   } else if (act.type === 'shelf') {
     if (state.stamina < 12) { showToast('Stamina terlalu rendah! Beli snack/minuman dulu.', '#ff595e'); return; }
     state.stamina = Math.max(0, state.stamina - 12);
@@ -726,26 +797,15 @@ function resolveCollisions(pos) {
   }
 }
 
-// --- SISTEM KAMERA ANTI-TEMBUS TEMBOK & PLAFON ---
-function clampCameraToWalls(camPos, targetPos, insideShop) {
+function clampCameraToWalls(camPos, insideShop) {
   if (insideShop) {
-    // Jaga posisi kamera tetap di dalam batas interior dinding toko (margin 0.65m dari dinding)
-    const minX = -shopW / 2 + 0.65;
-    const maxX = shopW / 2 - 0.65;
-    const minZ = shopBackZ + 0.65;
-    const maxZ = shopFrontZ - 0.65;
-    camPos.x = THREE.MathUtils.clamp(camPos.x, minX, maxX);
-    camPos.z = THREE.MathUtils.clamp(camPos.z, minZ, maxZ);
-    // Jaga ketinggian kamera di bawah plafon toko (tinggi atap 3.8m)
+    camPos.x = THREE.MathUtils.clamp(camPos.x, -shopW / 2 + 0.65, shopW / 2 - 0.65);
+    camPos.z = THREE.MathUtils.clamp(camPos.z, shopBackZ + 0.65, shopFrontZ - 0.65);
     camPos.y = THREE.MathUtils.clamp(camPos.y, 1.6, 3.25);
   } else {
-    // Saat di luar toko, cegah kamera masuk menembus dinding depan/samping luar toko
     const pad = 0.7;
-    const boxMinX = -shopW / 2 - pad;
-    const boxMaxX = shopW / 2 + pad;
-    const boxMinZ = shopBackZ - pad;
-    const boxMaxZ = shopFrontZ + pad;
-
+    const boxMinX = -shopW / 2 - pad, boxMaxX = shopW / 2 + pad;
+    const boxMinZ = shopBackZ - pad, boxMaxZ = shopFrontZ + pad;
     if (camPos.x > boxMinX && camPos.x < boxMaxX && camPos.z > boxMinZ && camPos.z < boxMaxZ) {
       const dFront = Math.abs(boxMaxZ - camPos.z);
       const dLeft = Math.abs(camPos.x - boxMinX);
@@ -757,7 +817,6 @@ function clampCameraToWalls(camPos, targetPos, insideShop) {
     }
     camPos.y = Math.max(1.5, camPos.y);
   }
-  return camPos;
 }
 
 function animateWalkLimbs(personObj, t, speedMult = 1, active = true) {
@@ -771,7 +830,56 @@ function animateWalkLimbs(personObj, t, speedMult = 1, active = true) {
   personObj.userData.arms.forEach((p, i) => p.rotation.x = i === 0 ? -swing : swing);
 }
 
+// --- UPDATE GRAN MAX & KORWIL ---
+function updateGranMaxAndKorwil(dt, t) {
+  if (state.visitPhase === 'approaching') {
+    const distZ = granMax.group.position.z - parkSpot.z;
+    if (distZ > 0.25) {
+      granMax.group.position.z -= dt * 7.5;
+      granMax.wheels.forEach(w => w.rotation.x -= dt * 14);
+    } else {
+      granMax.group.position.z = parkSpot.z;
+      state.visitPhase = 'parked';
+      state.visitTimer = 0;
+      state.korwilRewardGiven = false;
+      korwil.visible = true;
+      korwil.position.set(parkSpot.x - 1.1, 0, parkSpot.z + 0.5);
+      showToast('Mobil Gran Max parkir di depan toko! KORWIL datang mengecek.', '#ffd21c');
+    }
+  } else if (state.visitPhase === 'parked') {
+    state.visitTimer += dt;
+    // Korwil berjalan pelan memeriksa area depan toko
+    const inspectX = parkSpot.x - 1.4 + Math.sin(t * 0.9) * 1.6;
+    const dx = inspectX - korwil.position.x;
+    korwil.position.x = inspectX;
+    korwil.rotation.y = dx >= 0 ? Math.PI / 2 : -Math.PI / 2;
+    korwil.userData.headRig.rotation.y = Math.sin(t * 2) * 0.25;
+    animateWalkLimbs(korwil, t, 0.55, true);
+
+    if (state.visitTimer >= 22) {
+      state.visitPhase = 'leaving';
+      korwil.visible = false;
+      showToast('Korwil selesai mengecek dan bersiap berangkat dengan Gran Max.', '#a7d8f0');
+    }
+  } else if (state.visitPhase === 'leaving') {
+    granMax.group.position.z += dt * 8.0;
+    granMax.wheels.forEach(w => w.rotation.x += dt * 15);
+    if (granMax.group.position.z > 32) {
+      state.visitPhase = 'waitingNext';
+      state.visitTimer = 0;
+    }
+  } else if (state.visitPhase === 'waitingNext') {
+    state.visitTimer += dt;
+    if (state.visitTimer >= 16) {
+      granMax.group.position.set(carStartSpot.x, 0, carStartSpot.z);
+      state.visitPhase = 'approaching';
+    }
+  }
+}
+
 function updateNpcAndWalkers(dt, t) {
+  updateGranMaxAndKorwil(dt, t);
+
   const liftCycle = (Math.sin(t * 2.2) + 1) * 0.5;
   dika.rotation.y = 0.35;
   dika.position.z = shopCenterZ - 2.3 + Math.sin(t * 1.4) * 0.45;
@@ -900,6 +1008,19 @@ function animate() {
   player.position.z = THREE.MathUtils.clamp(player.position.z, shopBackZ + 0.6, 35);
   resolveCollisions(player.position);
 
+  // Cegah pemain menembus bodi mobil Gran Max saat parkir
+  if (state.visitPhase === 'parked' || state.visitPhase === 'approaching') {
+    const dxCar = player.position.x - granMax.group.position.x;
+    const dzCar = player.position.z - granMax.group.position.z;
+    if (Math.abs(dxCar) < 1.45 && Math.abs(dzCar) < 2.45) {
+      if (Math.abs(dxCar) / 1.45 > Math.abs(dzCar) / 2.45) {
+        player.position.x = granMax.group.position.x + Math.sign(dxCar || 1) * 1.45;
+      } else {
+        player.position.z = granMax.group.position.z + Math.sign(dzCar || 1) * 2.45;
+      }
+    }
+  }
+
   const doorPos = new THREE.Vector3(0, 0, shopFrontZ);
   const nearDoor = player.position.distanceTo(doorPos) < 3.6 || buyerNearDoor;
   const targetDoorOffset = nearDoor ? 1.95 : 0.78;
@@ -910,7 +1031,6 @@ function animate() {
   snackMarker.rotation.z = elapsed * 1.5;
   cashierMarker.rotation.z = -elapsed * 1.5;
 
-  // --- POSISI KAMERA DENGAN COLLISION ANTI-TEMBOK ---
   const insideShop = player.position.z < shopFrontZ && player.position.z > shopBackZ && Math.abs(player.position.x) < shopW / 2;
   const camRadius = insideShop ? 4.4 : 11.5;
   const lookTarget = new THREE.Vector3(player.position.x, player.position.y + 1.35, player.position.z);
@@ -923,11 +1043,12 @@ function animate() {
     lookTarget.z + Math.cos(yaw) * horizDist
   );
 
-  clampCameraToWalls(idealCamPos, lookTarget, insideShop);
+  clampCameraToWalls(idealCamPos, insideShop);
   camera.position.lerp(idealCamPos, 0.16);
   camera.lookAt(lookTarget);
 
   const nearestNpc = npcs
+    .filter(n => n.visible)
     .map(n => ({ n, d: n.position.distanceTo(player.position) }))
     .sort((a, b) => a.d - b.d)[0];
 
@@ -959,9 +1080,11 @@ function animate() {
     state.currentAction = null;
     interactBtn.textContent = 'AKSI';
     interactBtn.classList.remove('ready');
-    statusEl.textContent = insideShop
-      ? 'Dalam Toko • Irna menyapu lantai, customer belanja & antre kasir'
-      : 'Halaman Toko • Customer masuk lewat pintu tengah, masuk toko untuk lihat';
+    statusEl.textContent = state.visitPhase === 'parked'
+      ? 'Gran Max terparkir! Dekati KORWIL di depan toko untuk sapa & inspeksi'
+      : (insideShop
+        ? 'Dalam Toko • Irna menyapu lantai, customer belanja & antre kasir'
+        : 'Halaman Toko • Tunggu/lihat Gran Max & Korwil datang ke toko');
   }
 
   state.minutes += dt;
