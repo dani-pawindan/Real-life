@@ -86,7 +86,7 @@ function person(name,x,z,shirt,pants,isPlayer=false){
  const head=new THREE.Mesh(new THREE.SphereGeometry(.27,12,10),mat(0xb77d58));head.position.y=2.05;head.castShadow=true;g.add(head);
  const hair=new THREE.Mesh(new THREE.SphereGeometry(.28,10,7,0,Math.PI*2,0,Math.PI/2),mat(0x28201d));hair.position.y=2.19;g.add(hair);
  for(const s of [-1,1]){const leg=new THREE.Mesh(new THREE.CapsuleGeometry(.12,.58,3,6),mat(pants));leg.position.set(s*.16,.48,0);leg.castShadow=true;g.add(leg);const arm=new THREE.Mesh(new THREE.CapsuleGeometry(.1,.58,3,6),mat(shirt));arm.position.set(s*.42,1.25,0);arm.rotation.z=s*.12;g.add(arm)}
- const tag=document.createElement('div');tag.textContent=name;tag.style.cssText='color:white;background:#101820dd;padding:4px 7px;border-radius:8px;font:12px Arial;white-space:nowrap;border:1px solid #ffffff55';const label=new THREE.CSS2DObject(tag);label.position.y=2.55;g.add(label);
+ const tag=document.createElement('div');tag.textContent=name;tag.style.cssText='color:white;background:#101820dd;padding:4px 7px;border-radius:8px;font:12px Arial;white-space:nowrap;border:1px solid #ffffff55';const label=new CSS2DObject(tag);label.position.y=2.55;g.add(label);
  g.userData={name,body};return g;
 }
 import {CSS2DRenderer,CSS2DObject} from 'https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/renderers/CSS2DRenderer.js';
