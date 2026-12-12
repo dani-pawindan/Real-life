@@ -10,7 +10,7 @@
 #hud{position:fixed;top:12px;left:12px;right:12px;display:flex;justify-content:space-between;gap:8px;pointer-events:none;color:#fff;text-shadow:0 2px 4px #000}
 .pill{background:#101820d9;border:1px solid #ffffff35;border-radius:12px;padding:9px 12px;font-size:12px}
 #help{position:fixed;left:12px;bottom:12px;max-width:230px;background:#101820d9;color:#fff;padding:10px 12px;border-radius:12px;font-size:12px;line-height:1.5}
-#status{position:fixed;top:64px;left:50%;transform:translateX(-50%);background:#101820dd;color:#fff;padding:9px 14px;border-radius:20px;font-size:12px;white-space:nowrap}
+#status{position:fixed;top:64px;left:50%;transform:translateX(-50%);max-width:calc(100vw - 24px);overflow:hidden;text-overflow:ellipsis;background:#101820dd;color:#fff;padding:9px 14px;border-radius:20px;font-size:12px;white-space:nowrap}
 #mobile{position:fixed;right:16px;bottom:18px;display:flex;gap:10px;align-items:end}
 .ctrl{width:58px;height:58px;border-radius:50%;border:1px solid #ffffff80;background:#14202dcc;color:#fff;font-size:22px;touch-action:none}
 #stick{position:fixed;left:20px;bottom:20px;width:116px;height:116px;border-radius:50%;background:#14202d55;border:1px solid #ffffff66;touch-action:none}
@@ -30,23 +30,7 @@
 <div id="help"><b>Kontrol</b><br>WASD / tombol panah: bergerak<br>Mouse: putar kamera<br>Dekati karakter untuk melihat namanya<br>HP: gunakan joystick dan tombol aksi</div>
 <div id="stick"><div id="knob"></div></div>
 <div id="mobile"><button class="ctrl" id="run">LARI</button><button class="ctrl" id="interact">AKSI</button></div>
-<script type="importmap">
-{
-  "imports": {
-    "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js"
-  }
-}
-</script>
 <script type="module">
-window.addEventListener('error', e => {
-  const el=document.getElementById('status');
-  if(el) el.textContent='Gagal memuat game: '+(e.message || 'periksa koneksi internet dan browser');
-});
-window.addEventListener('unhandledrejection', e => {
-  const el=document.getElementById('status');
-  if(el) el.textContent='Modul 3D gagal dimuat. Buka melalui GitHub Pages atau browser online.';
-});
-
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
 
 const mount=document.getElementById('game');
@@ -86,11 +70,17 @@ function person(name,x,z,shirt,pants,isPlayer=false){
  const head=new THREE.Mesh(new THREE.SphereGeometry(.27,12,10),mat(0xb77d58));head.position.y=2.05;head.castShadow=true;g.add(head);
  const hair=new THREE.Mesh(new THREE.SphereGeometry(.28,10,7,0,Math.PI*2,0,Math.PI/2),mat(0x28201d));hair.position.y=2.19;g.add(hair);
  for(const s of [-1,1]){const leg=new THREE.Mesh(new THREE.CapsuleGeometry(.12,.58,3,6),mat(pants));leg.position.set(s*.16,.48,0);leg.castShadow=true;g.add(leg);const arm=new THREE.Mesh(new THREE.CapsuleGeometry(.1,.58,3,6),mat(shirt));arm.position.set(s*.42,1.25,0);arm.rotation.z=s*.12;g.add(arm)}
- const tag=document.createElement('div');tag.textContent=name;tag.style.cssText='color:white;background:#101820dd;padding:4px 7px;border-radius:8px;font:12px Arial;white-space:nowrap;border:1px solid #ffffff55';const label=new CSS2DObject(tag);label.position.y=2.55;g.add(label);
+ // Nama karakter dibuat sebagai sprite 3D agar tidak bergantung pada CSS2DObject.
+ const tagCanvas=document.createElement('canvas');tagCanvas.width=256;tagCanvas.height=72;
+ const tagCtx=tagCanvas.getContext('2d');
+ tagCtx.fillStyle='rgba(16,24,32,0.88)';tagCtx.beginPath();tagCtx.roundRect(8,8,240,56,14);tagCtx.fill();
+ tagCtx.strokeStyle='rgba(255,255,255,0.55)';tagCtx.lineWidth=2;tagCtx.stroke();
+ tagCtx.fillStyle='#ffffff';tagCtx.font='bold 30px Arial';tagCtx.textAlign='center';tagCtx.textBaseline='middle';tagCtx.fillText(name,128,37);
+ const tagTexture=new THREE.CanvasTexture(tagCanvas);
+ const labelMaterial=new THREE.SpriteMaterial({map:tagTexture,transparent:true,depthTest:false});
+ const label=new THREE.Sprite(labelMaterial);label.position.set(0,2.75,0);label.scale.set(2.1,.59,1);g.add(label);
  g.userData={name,body};return g;
 }
-import {CSS2DRenderer,CSS2DObject} from 'https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/renderers/CSS2DRenderer.js';
-const labels=new CSS2DRenderer();labels.setSize(innerWidth,innerHeight);labels.domElement.style.cssText='position:fixed;inset:0;pointer-events:none';document.body.appendChild(labels.domElement);
 const player=person('DANI',0,8,0xe51e2a,0x263c55,true);
 const npcs=[person('ARI',-2,-11,0xe51e2a,0x263c55),person('IRNA',2,-10,0xe51e2a,0x263c55),person('PUJA',-4,-13,0xe51e2a,0x263c55),person('DIKA',4,-13,0xe51e2a,0x263c55),person('DEPI',0,-17,0xe51e2a,0x263c55)];
 // add simple parking bikes
@@ -111,8 +101,8 @@ player.position.x=THREE.MathUtils.clamp(player.position.x,-8,8);player.position.
 const target=player.position.clone();const desired=new THREE.Vector3(Math.sin(yaw)*9,5.2,Math.cos(yaw)*9);camera.position.lerp(target.clone().add(desired),.08);camera.lookAt(target.x,target.y+1.1,target.z);
 const near=[...npcs].sort((a,b)=>a.position.distanceTo(player.position)-b.position.distanceTo(player.position))[0];const d=near.position.distanceTo(player.position);document.getElementById('status').textContent=d<4?'Rekan kerja terdekat: '+near.userData.name:'Jelajahi lingkungan dan dekati toko';
 clockEl.textContent='Hari 1 • '+String(8+Math.floor(elapsed/90)).padStart(2,'0')+':'+String(Math.floor((elapsed%90)/1.5)).padStart(2,'0');
-renderer.render(scene,camera);labels.render(scene,camera)}
+renderer.render(scene,camera)}
 const clock=new THREE.Clock();animate();
-addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);labels.setSize(innerWidth,innerHeight)});
+addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)});
 </script>
 </body></html>
