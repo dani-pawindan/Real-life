@@ -35,7 +35,7 @@ import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.m
 
 const mount=document.getElementById('game');
 const scene=new THREE.Scene(); scene.background=new THREE.Color(0x9ec9df); scene.fog=new THREE.Fog(0x9ec9df,35,95);
-const camera=new THREE.PerspectiveCamera(58,innerWidth/innerHeight,.1,180);
+const camera=new THREE.PerspectiveCamera(66,innerWidth/innerHeight,.1,220);
 const renderer=new THREE.WebGLRenderer({antialias:true});
 renderer.setPixelRatio(Math.min(devicePixelRatio,1.6)); renderer.setSize(innerWidth,innerHeight);
 renderer.shadowMap.enabled=true; renderer.shadowMap.type=THREE.PCFSoftShadowMap;
@@ -52,16 +52,22 @@ box(14,.03,72,0x42484b,0,.015,0);box(18,.05,3.4,0xb7b5a7,0,.025,0);
 for(let z=-34;z<36;z+=7){box(.12,.008,3.2,0xf4e7b5,0,.034,z)}
 for(let z=-30;z<=30;z+=10){tree(-11,z);tree(11,z);house(-17,z,0xe4c9a4);house(17,z,0xd9d1bd)}
 // Alfamart-inspired shop facade
-const shop=new THREE.Group();shop.position.set(0,0,-20);scene.add(shop);
-box(12,4.2,7,0xf1eee5,0,2.1,0,shop);
-box(12.2,.45,7.2,0xe51e2a,0,4.35,0,shop);
-box(12.2,.35,7.2,0xffd21c,0,4.0,0,shop);
-box(12.2,.32,7.2,0x1769aa,0,3.66,0,shop);
-box(5.6,1.15,.18,0x163f63,0,3.05,3.58,shop);
-const sign=document.createElement('canvas');sign.width=600;sign.height=130;const ctx=sign.getContext('2d');ctx.fillStyle='#fff';ctx.fillRect(0,0,600,130);ctx.font='bold 76px Arial';ctx.textAlign='center';ctx.fillStyle='#e51e2a';ctx.fillText('ALFAMART',300,88);const tex=new THREE.CanvasTexture(sign);
-const signMesh=new THREE.Mesh(new THREE.PlaneGeometry(5.4,1.05),new THREE.MeshBasicMaterial({map:tex}));signMesh.position.set(0,3.05,3.69);shop.add(signMesh);
-box(2.2,2.6,.18,0x9dc6d8,-3.7,1.35,3.58,shop);box(2.2,2.6,.18,0x9dc6d8,3.7,1.35,3.58,shop);
-box(2.0,2.8,.25,0x344b5b,0,1.4,3.62,shop);
+const shop=new THREE.Group();shop.position.set(0,0,-24);scene.add(shop);
+box(10,4.2,6.5,0xe9e6dc,0,2.1,0,shop);
+box(10.2,.42,6.7,0xe51e2a,0,4.35,0,shop);
+box(10.2,.32,6.7,0xffd21c,0,3.98,0,shop);
+box(10.2,.30,6.7,0x1769aa,0,3.65,0,shop);
+box(4.8,.85,.12,0xffffff,0,3.02,3.34,shop);
+const sign=document.createElement('canvas');sign.width=600;sign.height=130;const ctx=sign.getContext('2d');ctx.fillStyle='#fff';ctx.fillRect(0,0,600,130);ctx.font='bold 62px Arial';ctx.textAlign='center';ctx.fillStyle='#e51e2a';ctx.fillText('ALFAMART',300,88);const tex=new THREE.CanvasTexture(sign);
+const signMesh=new THREE.Mesh(new THREE.PlaneGeometry(4.6,.78),new THREE.MeshBasicMaterial({map:tex}));signMesh.position.set(0,3.02,3.42);shop.add(signMesh);
+const glassMat=new THREE.MeshStandardMaterial({color:0x8fc5d6,metalness:.12,roughness:.18,transparent:true,opacity:.58});
+const glassLeft=new THREE.Mesh(new THREE.BoxGeometry(2.7,2.35,.10),glassMat);glassLeft.position.set(-3.35,1.35,3.30);shop.add(glassLeft);
+const glassRight=new THREE.Mesh(new THREE.BoxGeometry(2.7,2.35,.10),glassMat);glassRight.position.set(3.35,1.35,3.30);shop.add(glassRight);
+box(1.35,2.45,.16,0x24495a,-.72,1.28,3.36,shop);
+box(1.35,2.45,.16,0x31596a,.72,1.28,3.36,shop);
+box(.06,2.35,.05,0xd9e8e9,0,1.30,3.47,shop);
+box(.08,.08,.08,0xe6c46a,-.12,1.25,3.49,shop);
+box(.08,.08,.08,0xe6c46a,.12,1.25,3.49,shop);
 for(let i=0;i<3;i++){box(1.5,.12,2.8,0xb2a18a,-4.5+i*1.5,1.2+i*.75,-1.5,shop)}
 // Karakter semi-realistis bergaya game open-world: proporsi manusia, wajah, seragam, dan anggota badan berengsel.
 function person(name,x,z,shirt,pants,isPlayer=false){
@@ -111,11 +117,11 @@ function person(name,x,z,shirt,pants,isPlayer=false){
 const player=person('DANI',0,8,0xe51e2a,0x263c55,true);
 // Staf ditempatkan terpisah di halaman depan toko, dengan ruang antar karakter.
 const npcs=[
- person('ARI',-5,-13,0xe51e2a,0x263c55),
- person('IRNA',5,-13,0xe51e2a,0x263c55),
- person('PUJA',-2.5,-15,0xe51e2a,0x263c55),
- person('DIKA',2.5,-15,0xe51e2a,0x263c55),
- person('DEPI',0,-12,0xe51e2a,0x263c55)
+ person('ARI',-6,-18,0xe51e2a,0x263c55),
+ person('IRNA',6,-18,0xe51e2a,0x263c55),
+ person('PUJA',-3,-20,0xe51e2a,0x263c55),
+ person('DIKA',3,-20,0xe51e2a,0x263c55),
+ person('DEPI',0,-17,0xe51e2a,0x263c55)
 ];
 // add simple parking bikes
 function bike(x,z){const g=new THREE.Group();g.position.set(x,0,z);scene.add(g);for(const xx of [-.55,.55]){const w=new THREE.Mesh(new THREE.TorusGeometry(.28,.07,8,16),mat(0x171717));w.rotation.y=Math.PI/2;w.position.set(xx,.3,0);g.add(w)}box(.9,.22,.35,0xc9272e,x,.8,z);box(.45,.18,.3,0x20252a,x,1.05,z-.1)}
@@ -149,7 +155,7 @@ const camOffset=new THREE.Vector3(0,5,9);
 function animate(){requestAnimationFrame(animate);const dt=Math.min(clock.getDelta(),.04);elapsed+=dt;const fwd=(keys.w||keys.arrowup?-1:0)+(keys.s||keys.arrowdown?1:0)-joy.y;const side=(keys.d||keys.arrowright?1:0)+(keys.a||keys.arrowleft?-1:0)+joy.x;
 const v=new THREE.Vector3(side,0,fwd);if(v.length()>0){v.normalize().applyAxisAngle(new THREE.Vector3(0,1,0),yaw);player.position.addScaledVector(v,dt*(running?6:3.2));player.rotation.y=Math.atan2(v.x,v.z);player.position.y=0;const swing=Math.sin(elapsed*(running?13:8))*.48;player.userData.legs.forEach((p,i)=>p.rotation.x=v.length()>0?(i===0?swing:-swing):0);player.userData.arms.forEach((p,i)=>p.rotation.x=v.length()>0?(i===0?-swing:swing):0)}
 player.position.x=THREE.MathUtils.clamp(player.position.x,-8,8);player.position.z=THREE.MathUtils.clamp(player.position.z,-34,34);
-const target=player.position.clone();const desired=new THREE.Vector3(Math.sin(yaw)*10,6.0,Math.cos(yaw)*10);camera.position.lerp(target.clone().add(desired),.08);camera.lookAt(target.x,target.y+1.1,target.z);
+const target=player.position.clone();const desired=new THREE.Vector3(Math.sin(yaw)*15,7.5,Math.cos(yaw)*15);camera.position.lerp(target.clone().add(desired),.08);camera.lookAt(target.x,target.y+1.1,target.z);
 const near=[...npcs].sort((a,b)=>a.position.distanceTo(player.position)-b.position.distanceTo(player.position))[0];const d=near.position.distanceTo(player.position);document.getElementById('status').textContent=d<4?'Rekan kerja terdekat: '+near.userData.name:'Jelajahi lingkungan dan dekati toko';
 clockEl.textContent='Hari 1 • '+String(8+Math.floor(elapsed/90)).padStart(2,'0')+':'+String(Math.floor((elapsed%90)/1.5)).padStart(2,'0');
 renderer.render(scene,camera)}
