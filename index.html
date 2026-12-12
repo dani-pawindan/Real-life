@@ -63,23 +63,50 @@ const signMesh=new THREE.Mesh(new THREE.PlaneGeometry(5.4,1.05),new THREE.MeshBa
 box(2.2,2.6,.18,0x9dc6d8,-3.7,1.35,3.58,shop);box(2.2,2.6,.18,0x9dc6d8,3.7,1.35,3.58,shop);
 box(2.0,2.8,.25,0x344b5b,0,1.4,3.62,shop);
 for(let i=0;i<3;i++){box(1.5,.12,2.8,0xb2a18a,-4.5+i*1.5,1.2+i*.75,-1.5,shop)}
-// Character maker: simple rig-like placeholders; realistic GLB character models are planned for the next stage.
+// Karakter semi-realistis bergaya game open-world: proporsi manusia, wajah, seragam, dan anggota badan berengsel.
 function person(name,x,z,shirt,pants,isPlayer=false){
  const g=new THREE.Group();g.position.set(x,0,z);scene.add(g);
- const body=new THREE.Mesh(new THREE.CapsuleGeometry(.34,.72,4,8),mat(shirt));body.position.y=1.25;body.castShadow=true;g.add(body);
- const head=new THREE.Mesh(new THREE.SphereGeometry(.27,12,10),mat(0xb77d58));head.position.y=2.05;head.castShadow=true;g.add(head);
- const hair=new THREE.Mesh(new THREE.SphereGeometry(.28,10,7,0,Math.PI*2,0,Math.PI/2),mat(0x28201d));hair.position.y=2.19;g.add(hair);
- for(const s of [-1,1]){const leg=new THREE.Mesh(new THREE.CapsuleGeometry(.12,.58,3,6),mat(pants));leg.position.set(s*.16,.48,0);leg.castShadow=true;g.add(leg);const arm=new THREE.Mesh(new THREE.CapsuleGeometry(.1,.58,3,6),mat(shirt));arm.position.set(s*.42,1.25,0);arm.rotation.z=s*.12;g.add(arm)}
- // Nama karakter dibuat sebagai sprite 3D agar tidak bergantung pada CSS2DObject.
+ const skin=mat(0xb87955), hairMat=mat(0x211b19), shirtMat=mat(shirt), pantsMat=mat(pants), shoeMat=mat(0x171c22), detail=mat(0x242b31);
+ function part(geo,material,parent,pos,scale){const m=new THREE.Mesh(geo,material);m.position.set(...pos);if(scale)m.scale.set(...scale);m.castShadow=true;m.receiveShadow=true;parent.add(m);return m;}
+ // legs and shoes, separate pivots for walking animation
+ const legs=[];
+ for(const side of [-1,1]){
+  const pivot=new THREE.Group();pivot.position.set(side*.17,.91,0);g.add(pivot);legs.push(pivot);
+  part(new THREE.CapsuleGeometry(.105,.66,5,10),pantsMat,pivot,[0,-.34,0],[1,1,1]);
+  part(new THREE.BoxGeometry(.25,.13,.43),shoeMat,pivot,[0,-.77,.09]);
+ }
+ // torso: fitted polo shirt, waist and collar
+ part(new THREE.CylinderGeometry(.29,.34,.78,16),shirtMat,g,[0,1.43,0]);
+ part(new THREE.CylinderGeometry(.30,.30,.12,16),pantsMat,g,[0,1.02,0]);
+ part(new THREE.CylinderGeometry(.105,.12,.17,12),skin,g,[0,1.91,0]);
+ // shoulders and articulated arms
+ const arms=[];
+ for(const side of [-1,1]){
+  const pivot=new THREE.Group();pivot.position.set(side*.36,1.73,0);g.add(pivot);arms.push(pivot);
+  part(new THREE.SphereGeometry(.16,12,10),shirtMat,pivot,[0,0,0],[1,1,1]);
+  part(new THREE.CapsuleGeometry(.105,.48,5,10),shirtMat,pivot,[side*.015,-.31,0]);
+  part(new THREE.SphereGeometry(.095,12,10),skin,pivot,[side*.015,-.62,.015]);
+ }
+ // neck, head, ears, hair and facial features
+ part(new THREE.SphereGeometry(.255,18,16),skin,g,[0,2.16,0],[.88,1.12,.9]);
+ for(const side of [-1,1])part(new THREE.SphereGeometry(.055,10,8),skin,g,[side*.225,2.16,0]);
+ part(new THREE.SphereGeometry(.258,18,12,0,Math.PI*2,0,Math.PI*.58),hairMat,g,[0,2.29,-.015],[1.02,.78,1.02]);
+ // face looks toward +Z
+ for(const side of [-1,1]){
+  part(new THREE.SphereGeometry(.027,8,8),mat(0xf5eee3),g,[side*.085,2.18,.218]);
+  part(new THREE.SphereGeometry(.013,8,8),detail,g,[side*.085,2.18,.241]);
+ }
+ part(new THREE.SphereGeometry(.025,8,8),skin,g,[0,2.105,.23],[.8,1,1]);
+ part(new THREE.BoxGeometry(.085,.018,.025),mat(0x70483d),g,[0,2.045,.222]);
+ // shirt pocket and small name badge
+ part(new THREE.BoxGeometry(.105,.13,.018),mat(0xd8dce0),g,[-.17,1.53,.29]);
+ part(new THREE.BoxGeometry(.09,.045,.02),mat(0xf4f1e9),g,[.17,1.68,.29]);
+ // Name tag rendered as a 3D sprite, above head
  const tagCanvas=document.createElement('canvas');tagCanvas.width=256;tagCanvas.height=72;
- const tagCtx=tagCanvas.getContext('2d');
- tagCtx.fillStyle='rgba(16,24,32,0.88)';tagCtx.beginPath();tagCtx.roundRect(8,8,240,56,14);tagCtx.fill();
- tagCtx.strokeStyle='rgba(255,255,255,0.55)';tagCtx.lineWidth=2;tagCtx.stroke();
- tagCtx.fillStyle='#ffffff';tagCtx.font='bold 30px Arial';tagCtx.textAlign='center';tagCtx.textBaseline='middle';tagCtx.fillText(name,128,37);
- const tagTexture=new THREE.CanvasTexture(tagCanvas);
- const labelMaterial=new THREE.SpriteMaterial({map:tagTexture,transparent:true,depthTest:false});
- const label=new THREE.Sprite(labelMaterial);label.position.set(0,2.75,0);label.scale.set(2.1,.59,1);g.add(label);
- g.userData={name,body};return g;
+ const tagCtx=tagCanvas.getContext('2d');tagCtx.fillStyle='rgba(16,24,32,0.88)';tagCtx.beginPath();tagCtx.roundRect(8,8,240,56,14);tagCtx.fill();
+ tagCtx.strokeStyle='rgba(255,255,255,0.55)';tagCtx.lineWidth=2;tagCtx.stroke();tagCtx.fillStyle='#fff';tagCtx.font='bold 30px Arial';tagCtx.textAlign='center';tagCtx.textBaseline='middle';tagCtx.fillText(name,128,37);
+ const label=new THREE.Sprite(new THREE.SpriteMaterial({map:new THREE.CanvasTexture(tagCanvas),transparent:true,depthTest:false}));label.position.set(0,2.85,0);label.scale.set(1.8,.5,1);g.add(label);
+ g.userData={name,body:g,arms,legs,walkParts:true};return g;
 }
 const player=person('DANI',0,8,0xe51e2a,0x263c55,true);
 const npcs=[person('ARI',-2,-11,0xe51e2a,0x263c55),person('IRNA',2,-10,0xe51e2a,0x263c55),person('PUJA',-4,-13,0xe51e2a,0x263c55),person('DIKA',4,-13,0xe51e2a,0x263c55),person('DEPI',0,-17,0xe51e2a,0x263c55)];
@@ -96,7 +123,7 @@ document.getElementById('interact').onclick=()=>{document.getElementById('status
 const clockEl=document.getElementById('clock');let elapsed=0;
 const camOffset=new THREE.Vector3(0,5,9);
 function animate(){requestAnimationFrame(animate);const dt=Math.min(clock.getDelta(),.04);elapsed+=dt;const fwd=(keys.w||keys.arrowup?-1:0)+(keys.s||keys.arrowdown?1:0)-joy.y;const side=(keys.d||keys.arrowright?1:0)+(keys.a||keys.arrowleft?-1:0)+joy.x;
-const v=new THREE.Vector3(side,0,fwd);if(v.length()>0){v.normalize().applyAxisAngle(new THREE.Vector3(0,1,0),yaw);player.position.addScaledVector(v,dt*(running?6:3.2));player.rotation.y=Math.atan2(v.x,v.z);player.userData.body.position.y=1.25+Math.sin(elapsed*10)*.025}
+const v=new THREE.Vector3(side,0,fwd);if(v.length()>0){v.normalize().applyAxisAngle(new THREE.Vector3(0,1,0),yaw);player.position.addScaledVector(v,dt*(running?6:3.2));player.rotation.y=Math.atan2(v.x,v.z);player.position.y=0;const swing=Math.sin(elapsed*(running?13:8))*.48;player.userData.legs.forEach((p,i)=>p.rotation.x=v.length()>0?(i===0?swing:-swing):0);player.userData.arms.forEach((p,i)=>p.rotation.x=v.length()>0?(i===0?-swing:swing):0)}
 player.position.x=THREE.MathUtils.clamp(player.position.x,-8,8);player.position.z=THREE.MathUtils.clamp(player.position.z,-34,34);
 const target=player.position.clone();const desired=new THREE.Vector3(Math.sin(yaw)*9,5.2,Math.cos(yaw)*9);camera.position.lerp(target.clone().add(desired),.08);camera.lookAt(target.x,target.y+1.1,target.z);
 const near=[...npcs].sort((a,b)=>a.position.distanceTo(player.position)-b.position.distanceTo(player.position))[0];const d=near.position.distanceTo(player.position);document.getElementById('status').textContent=d<4?'Rekan kerja terdekat: '+near.userData.name:'Jelajahi lingkungan dan dekati toko';
