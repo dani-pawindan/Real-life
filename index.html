@@ -97,6 +97,18 @@ function person(name,x,z,shirt,pants,isPlayer=false){
  part(new THREE.SphereGeometry(.255,18,16),skin,g,[0,2.16,0],[.88,1.12,.9]);
  for(const side of [-1,1])part(new THREE.SphereGeometry(.055,10,8),skin,g,[side*.225,2.16,0]);
  part(new THREE.SphereGeometry(.258,18,12,0,Math.PI*2,0,Math.PI*.58),hairMat,g,[0,2.29,-.015],[1.02,.78,1.02]);
+ // Hijab 3D untuk IRNA, PUJA, dan DEPI; wajah tetap terbuka di bagian depan.
+ if(['IRNA','PUJA','DEPI'].includes(name)){
+  const hijabColor={IRNA:0x5b466f,PUJA:0x263f68,DEPI:0x9a4850}[name];
+  const hijabMat=mat(hijabColor);
+  part(new THREE.SphereGeometry(.285,18,14,0,Math.PI*2,0,Math.PI*.62),hijabMat,g,[0,2.22,-.025],[1.12,1.05,1.12]);
+  for(const side of [-1,1]){
+   const fold=part(new THREE.CapsuleGeometry(.085,.35,5,10),hijabMat,g,[side*.205,1.99,.025]);
+   fold.rotation.z=side*.10;
+  }
+  part(new THREE.CapsuleGeometry(.23,.32,5,10),hijabMat,g,[0,1.66,.12],[1.15,1,.62]);
+ }
+
  // face looks toward +Z
  for(const side of [-1,1]){
   part(new THREE.SphereGeometry(.027,8,8),mat(0xf5eee3),g,[side*.085,2.18,.218]);
