@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
-<title>REAL LIFE INDONESIA — Prototype 2</title>
+<title>REAL LIFE INDONESIA — Prototype 4</title>
 <style>
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
   html, body {
@@ -14,7 +14,6 @@
   #game { position: fixed; inset: 0; }
   canvas { display: block; }
 
-  /* HUD Atas */
   #hud {
     position: fixed; top: 10px; left: 10px; right: 10px;
     display: flex; justify-content: space-between; align-items: stretch; gap: 6px;
@@ -29,7 +28,6 @@
   }
   .pill b { font-size: 12px; color: #ffd21c; }
 
-  /* Bar Stamina */
   #stamina-wrap {
     margin-top: 4px; width: 100%; height: 5px;
     background: rgba(255,255,255,0.18); border-radius: 99px; overflow: hidden;
@@ -38,7 +36,6 @@
     width: 100%; height: 100%; background: #38d97b; transition: width 0.1s linear, background 0.2s;
   }
 
-  /* Status / Misi Aktif */
   #status {
     position: fixed; top: 64px; left: 50%; transform: translateX(-50%);
     max-width: calc(100vw - 24px);
@@ -48,7 +45,6 @@
     z-index: 10; pointer-events: none;
   }
 
-  /* Tombol & Panel Bantuan (Tidak lagi menabrak joystick!) */
   #help-toggle {
     position: fixed; top: 102px; left: 12px;
     width: 32px; height: 32px; border-radius: 50%;
@@ -56,15 +52,13 @@
     color: #fff; font-weight: bold; font-size: 14px; cursor: pointer; z-index: 12;
   }
   #help {
-    position: fixed; top: 140px; left: 12px; max-width: 240px;
+    position: fixed; top: 140px; left: 12px; max-width: 250px;
     background: rgba(16, 24, 32, 0.92); border: 1px solid rgba(255,255,255,0.2);
     color: #fff; padding: 10px 12px; border-radius: 12px;
-    font-size: 11.5px; line-height: 1.5; z-index: 12;
-    display: none;
+    font-size: 11.5px; line-height: 1.5; z-index: 12; display: none;
   }
   #help.open { display: block; }
 
-  /* Toast Notifikasi Aktivitas */
   #toast {
     position: fixed; bottom: 145px; left: 50%; transform: translateX(-50%);
     background: rgba(20, 32, 45, 0.95); border-left: 4px solid #38d97b;
@@ -74,7 +68,6 @@
   }
   #toast.show { opacity: 1; }
 
-  /* Kontrol Mobile */
   #stick {
     position: fixed; left: 18px; bottom: 20px; width: 114px; height: 114px;
     border-radius: 50%; background: rgba(20, 32, 45, 0.38);
@@ -98,8 +91,8 @@
   }
   .ctrl:active { transform: scale(0.94); }
   #interact {
-    width: 74px; height: 74px; background: rgba(229, 27, 43, 0.9);
-    font-size: 11.5px; padding: 4px; line-height: 1.2;
+    width: 76px; height: 76px; background: rgba(229, 27, 43, 0.92);
+    font-size: 11px; padding: 4px; line-height: 1.2;
   }
   #interact.ready {
     background: #178a49; border-color: #9effc6;
@@ -124,14 +117,14 @@
   <div class="pill" id="money">Saldo:<br><b>Rp2.000.000</b></div>
 </div>
 
-<div id="status">Misi: Sapa rekan kerja atau masuk ke toko</div>
+<div id="status">Misi: Sapa rekan kerja, masuk toko, atau beli snack/minuman</div>
 
 <button id="help-toggle" aria-label="Bantuan">?</button>
 <div id="help">
   <b>Kontrol Permainan</b><br>
-  • <b>HP:</b> Joystick kiri untuk jalan, geser layar kanan untuk putar kamera.<br>
+  • <b>HP:</b> Joystick kiri jalan, geser layar kanan putar kamera.<br>
   • <b>PC:</b> WASD / Panah gerak, Shift lari, Spasi/E aksi.<br>
-  • <b>Tugas Toko:</b> Masuk pintu toko, cek rak barang, lalu layani kasir!
+  • <b>Stamina:</b> Beli Roti & Air (Rp15.000) atau Kopi (Rp10.000) di area Chiller/Snack!
 </div>
 
 <div id="toast"></div>
@@ -149,9 +142,9 @@ import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.m
 const mount = document.getElementById('game');
 const scene = new THREE.Scene();
 scene.background = new THREE.Color(0x9ec9df);
-scene.fog = new THREE.Fog(0x9ec9df, 40, 105);
+scene.fog = new THREE.Fog(0x9ec9df, 45, 115);
 
-const camera = new THREE.PerspectiveCamera(64, innerWidth / innerHeight, 0.1, 220);
+const camera = new THREE.PerspectiveCamera(64, innerWidth / innerHeight, 0.1, 240);
 const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
 renderer.setPixelRatio(Math.min(devicePixelRatio, 1.5));
 renderer.setSize(innerWidth, innerHeight);
@@ -161,16 +154,14 @@ renderer.toneMapping = THREE.ACESFilmicToneMapping;
 renderer.toneMappingExposure = 1.08;
 mount.appendChild(renderer.domElement);
 
-// Pencahayaan
-const hemiLight = new THREE.HemisphereLight(0xe8f5ff, 0x68734b, 1.9);
-scene.add(hemiLight);
+scene.add(new THREE.HemisphereLight(0xe8f5ff, 0x68734b, 1.9));
 const sun = new THREE.DirectionalLight(0xffedcf, 2.2);
 sun.position.set(-18, 28, 15);
 sun.castShadow = true;
 sun.shadow.mapSize.set(1024, 1024);
 sun.shadow.camera.near = 2;
-sun.shadow.camera.far = 90;
-const dShadow = 32;
+sun.shadow.camera.far = 95;
+const dShadow = 36;
 sun.shadow.camera.left = -dShadow;
 sun.shadow.camera.right = dShadow;
 sun.shadow.camera.top = dShadow;
@@ -181,12 +172,11 @@ const mat = (color, rough = 0.85, metal = 0.05) =>
   new THREE.MeshStandardMaterial({ color, roughness: rough, metalness: metal });
 
 // --- LINGKUNGAN & JALAN ---
-const ground = new THREE.Mesh(new THREE.PlaneGeometry(160, 160), mat(0x6e9b59));
+const ground = new THREE.Mesh(new THREE.PlaneGeometry(180, 180), mat(0x6e9b59));
 ground.rotation.x = -Math.PI / 2;
 ground.receiveShadow = true;
 scene.add(ground);
 
-// Daftar kotak tabrakan (AABB: minX, maxX, minZ, maxZ)
 const colliders = [];
 function addCollider(x, z, w, d) {
   colliders.push({ minX: x - w / 2, maxX: x + w / 2, minZ: z - d / 2, maxZ: z + d / 2 });
@@ -230,112 +220,121 @@ function house(x, z, color) {
   box(1.15, 1, 0.15, 0x9bc9dc, x - 1.3, 1.8, z + 2.08);
 }
 
-// Jalan raya & trotoar
-box(14, 0.03, 76, 0x42484b, 0, 0.015, 0);
-box(18, 0.05, 3.4, 0xb7b5a7, 0, 0.025, 0);
-for (let z = -34; z < 36; z += 7) {
+box(16, 0.03, 82, 0x42484b, 0, 0.015, 0);
+box(22, 0.05, 3.6, 0xb7b5a7, 0, 0.025, 6);
+for (let z = -36; z < 38; z += 7) {
   box(0.12, 0.008, 3.2, 0xf4e7b5, 0, 0.034, z);
 }
-for (let z = -30; z <= 30; z += 10) {
-  tree(-11, z);
-  tree(11, z);
-  house(-17, z, 0xe4c9a4);
-  house(17, z, 0xd9d1bd);
+for (let z = -30; z <= 30; z += 11) {
+  tree(-13.5, z);
+  tree(13.5, z);
+  house(-19.5, z, 0xe4c9a4);
+  house(19.5, z, 0xd9d1bd);
 }
 
-// --- BANGUNAN TOKO ALFAMART + INTERIOR YANG BISA DIMASUKI ---
-const shopZ = -25;
+// --- TOKO DIPERLUAS (Lebar 14m, Kedalaman 10.5m) ---
+const shopW = 14;
+const shopD = 10.5;
+const shopCenterZ = -24.5;
+const shopFrontZ = shopCenterZ + shopD / 2;
+const shopBackZ = shopCenterZ - shopD / 2;
+
 const shop = new THREE.Group();
-shop.position.set(0, 0, shopZ);
+shop.position.set(0, 0, shopCenterZ);
 scene.add(shop);
 
-// Lantai keramik dalam toko
-box(9.8, 0.06, 7.6, 0xf2f0e6, 0, 0.03, -0.4, shop);
-// Dinding belakang & samping (dengan collider agar tidak tembus)
-box(10, 4.2, 0.3, 0xe9e6dc, 0, 2.1, -4.1, shop, true);
-box(0.3, 4.2, 7.8, 0xe9e6dc, -4.85, 2.1, -0.3, shop, true);
-box(0.3, 4.2, 7.8, 0xe9e6dc, 4.85, 2.1, -0.3, shop, true);
-// Dinding depan kiri & kanan pintu (pintu tengah lebar 2.6m terbuka untuk dimasuki)
-box(3.6, 4.2, 0.3, 0xe9e6dc, -3.1, 2.1, 3.45, shop, true);
-box(3.6, 4.2, 0.3, 0xe9e6dc, 3.1, 2.1, 3.45, shop, true);
-// Bagian atas pintu
-box(2.8, 1.5, 0.3, 0xe9e6dc, 0, 3.45, 3.45, shop);
+box(shopW - 0.3, 0.06, shopD - 0.3, 0xf2f0e6, 0, 0.03, 0, shop);
 
-// Lis merah-kuning-biru khas minimarket
-box(10.3, 0.42, 8.1, 0xe51e2a, 0, 4.38, -0.3, shop);
-box(10.3, 0.32, 8.1, 0xffd21c, 0, 4.01, -0.3, shop);
-box(10.3, 0.30, 8.1, 0x1769aa, 0, 3.68, -0.3, shop);
+box(shopW, 4.4, 0.32, 0xe9e6dc, 0, 2.2, -shopD / 2, shop, true);
+box(0.32, 4.4, shopD, 0xe9e6dc, -shopW / 2, 2.2, 0, shop, true);
+box(0.32, 4.4, shopD, 0xe9e6dc, shopW / 2, 2.2, 0, shop, true);
 
-// Papan nama ALFAMART
-box(4.8, 0.85, 0.12, 0xffffff, 0, 3.05, 3.62, shop);
+box(5.4, 4.4, 0.32, 0xe9e6dc, -4.3, 2.2, shopD / 2, shop, true);
+box(5.4, 4.4, 0.32, 0xe9e6dc, 4.3, 2.2, shopD / 2, shop, true);
+box(3.2, 1.55, 0.32, 0xe9e6dc, 0, 3.62, shopD / 2, shop);
+
+box(shopW + 0.4, 0.45, shopD + 0.5, 0xe51e2a, 0, 4.62, 0, shop);
+box(shopW + 0.4, 0.34, shopD + 0.5, 0xffd21c, 0, 4.24, 0, shop);
+box(shopW + 0.4, 0.32, shopD + 0.5, 0x1769aa, 0, 3.90, 0, shop);
+
+box(6.2, 0.95, 0.14, 0xffffff, 0, 3.22, shopD / 2 + 0.18, shop);
 const sign = document.createElement('canvas');
-sign.width = 600; sign.height = 130;
+sign.width = 760; sign.height = 140;
 const sCtx = sign.getContext('2d');
-sCtx.fillStyle = '#fff'; sCtx.fillRect(0, 0, 600, 130);
-sCtx.font = 'bold 62px Arial'; sCtx.textAlign = 'center';
-sCtx.fillStyle = '#e51e2a'; sCtx.fillText('ALFAMART', 300, 88);
+sCtx.fillStyle = '#fff'; sCtx.fillRect(0, 0, 760, 140);
+sCtx.font = 'bold 72px Arial'; sCtx.textAlign = 'center';
+sCtx.fillStyle = '#e51e2a'; sCtx.fillText('ALFAMART', 380, 96);
 const signMesh = new THREE.Mesh(
-  new THREE.PlaneGeometry(4.6, 0.78),
+  new THREE.PlaneGeometry(5.9, 0.88),
   new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(sign) })
 );
-signMesh.position.set(0, 3.05, 3.70);
+signMesh.position.set(0, 3.22, shopD / 2 + 0.26);
 shop.add(signMesh);
 
-// Kaca etalase depan
 const glassMat = new THREE.MeshStandardMaterial({
-  color: 0x8fc5d6, metalness: 0.15, roughness: 0.15, transparent: true, opacity: 0.45
+  color: 0x9ad4e6, metalness: 0.18, roughness: 0.12, transparent: true, opacity: 0.44
 });
-const glassLeft = new THREE.Mesh(new THREE.BoxGeometry(2.6, 2.2, 0.08), glassMat);
-glassLeft.position.set(-3.1, 1.35, 3.62); shop.add(glassLeft);
-const glassRight = new THREE.Mesh(new THREE.BoxGeometry(2.6, 2.2, 0.08), glassMat);
-glassRight.position.set(3.1, 1.35, 3.62); shop.add(glassRight);
+const glassLeft = new THREE.Mesh(new THREE.BoxGeometry(4.4, 2.25, 0.08), glassMat);
+glassLeft.position.set(-4.3, 1.4, shopD / 2 + 0.16); shop.add(glassLeft);
 
-// Pintu kaca geser (bisa bergeser terbuka saat didekati)
-const doorLeft = new THREE.Mesh(new THREE.BoxGeometry(1.25, 2.5, 0.08), glassMat);
-doorLeft.position.set(-0.63, 1.25, 3.45); shop.add(doorLeft);
-const doorRight = new THREE.Mesh(new THREE.BoxGeometry(1.25, 2.5, 0.08), glassMat);
-doorRight.position.set(0.63, 1.25, 3.45); shop.add(doorRight);
+const glassRight = new THREE.Mesh(new THREE.BoxGeometry(4.4, 2.25, 0.08), glassMat);
+glassRight.position.set(4.3, 1.4, shopD / 2 + 0.16); shop.add(glassRight);
 
-// Lampu interior toko
-const shopLight = new THREE.PointLight(0xfff6e5, 2.2, 14);
-shopLight.position.set(0, 3.3, -0.5);
-shop.add(shopLight);
+const doorLeft = new THREE.Mesh(new THREE.BoxGeometry(1.55, 2.6, 0.08), glassMat);
+doorLeft.position.set(-0.78, 1.3, shopD / 2); shop.add(doorLeft);
+const doorRight = new THREE.Mesh(new THREE.BoxGeometry(1.55, 2.6, 0.08), glassMat);
+doorRight.position.set(0.78, 1.3, shopD / 2); shop.add(doorRight);
 
-// --- INTERIOR: RAK GONDOLA, PRODUK & MEJA KASIR ---
+const shopLight1 = new THREE.PointLight(0xfff6e5, 2.5, 18);
+shopLight1.position.set(-3.2, 3.5, -0.5); shop.add(shopLight1);
+const shopLight2 = new THREE.PointLight(0xfff6e5, 2.5, 18);
+shopLight2.position.set(3.2, 3.5, -0.5); shop.add(shopLight2);
+
+// --- RAK GONDOLA, CHILLER SNACK/MINUMAN & MEJA KASIR ---
 const productColors = [0xe51e2a, 0xffd21c, 0x1769aa, 0x2ea85d, 0xf37021, 0x8e44ad];
-const shelfMeshes = [];
 
-function createShelf(localX, localZ) {
+function createShelf(localX, localZ, lenZ = 2.8) {
   const shelfGroup = new THREE.Group();
   shelfGroup.position.set(localX, 0, localZ);
   shop.add(shelfGroup);
-  addCollider(localX, shopZ + localZ, 1.0, 2.6);
+  addCollider(localX, shopCenterZ + localZ, 1.0, lenZ);
 
-  // Tiang & ambalan rak
-  box(0.9, 1.9, 2.5, 0xd8dde2, 0, 0.95, 0, shelfGroup);
+  box(0.92, 1.95, lenZ, 0xd8dde2, 0, 0.975, 0, shelfGroup);
   for (let level = 0; level < 3; level++) {
-    const y = 0.45 + level * 0.55;
-    box(0.98, 0.06, 2.55, 0x2b3640, 0, y, 0, shelfGroup);
-    // Barang dagangan di rak
+    const y = 0.45 + level * 0.56;
+    box(1.0, 0.06, lenZ + 0.05, 0x2b3640, 0, y, 0, shelfGroup);
     for (let k = -2; k <= 2; k++) {
       const c = productColors[(Math.abs(k) + level) % productColors.length];
-      const item = box(0.28, 0.34, 0.36, c, 0.32, y + 0.2, k * 0.46, shelfGroup);
-      shelfMeshes.push(item);
+      box(0.28, 0.34, 0.36, c, 0.32, y + 0.2, k * (lenZ / 5.5), shelfGroup);
     }
   }
 }
 
-createShelf(-2.8, -1.2);
-createShelf(0.4, -1.5);
+createShelf(-4.6, -2.2, 3.0);
+createShelf(-4.6, 1.5, 2.6);
+createShelf(-1.2, -2.6, 3.0);
 
-// Meja Kasir & Komputer POS di sisi kanan depan dalam toko
-box(2.2, 1.05, 0.85, 0x1769aa, 2.8, 0.525, 1.2, shop, true);
-box(2.25, 0.1, 0.9, 0xe51e2a, 2.8, 1.08, 1.2, shop);
-// Monitor kasir
-box(0.48, 0.36, 0.08, 0x1a1f24, 2.5, 1.38, 1.2, shop);
-box(0.42, 0.28, 0.02, 0x4cc9f0, 2.5, 1.38, 1.15, shop);
+// Chiller minuman & rak snack (bisa dibeli Dani untuk isi stamina)
+box(3.4, 2.1, 0.9, 0x243b53, 2.5, 1.05, -shopD / 2 + 0.65, shop, true);
+box(3.1, 1.65, 0.08, 0x90e0ef, 2.5, 1.15, -shopD / 2 + 1.12, shop);
+// Visual botol & snack di chiller
+for (let i = -2; i <= 2; i++) {
+  box(0.24, 0.42, 0.24, i % 2 === 0 ? 0x38bdf8 : 0xfbbf24, 2.5 + i * 0.52, 0.85, -shopD / 2 + 1.18, shop);
+  box(0.28, 0.34, 0.22, i % 2 === 0 ? 0xf97316 : 0x34d399, 2.5 + i * 0.52, 1.45, -shopD / 2 + 1.18, shop);
+}
 
-// Penanda Lantai Interaktif (Lingkaran bercahaya)
+// Meja Kasir Ganda
+box(3.8, 1.05, 0.95, 0x1769aa, 3.4, 0.525, 1.8, shop, true);
+box(3.88, 0.1, 1.02, 0xe51e2a, 3.4, 1.08, 1.8, shop);
+for (const mx of [2.5, 4.2]) {
+  box(0.45, 0.34, 0.08, 0x1a1f24, mx, 1.36, 1.8, shop);
+  box(0.39, 0.26, 0.02, 0x4cc9f0, mx, 1.36, 1.75, shop);
+}
+
+// Kardus stok di area belakang kiri
+box(0.62, 0.52, 0.62, 0xc69458, -2.6, 0.26, -3.5, shop, true);
+box(0.58, 0.48, 0.58, 0xb58347, -2.6, 0.76, -3.5, shop);
+
 function createMarker(x, z, color) {
   const ring = new THREE.Mesh(
     new THREE.RingGeometry(0.45, 0.65, 24),
@@ -347,9 +346,12 @@ function createMarker(x, z, color) {
   return ring;
 }
 
-const shelfSpot = new THREE.Vector3(-1.6, 0, shopZ - 1.2);
-const cashierSpot = new THREE.Vector3(2.8, 0, shopZ + 0.1);
+const shelfSpot = new THREE.Vector3(-3.3, 0, shopCenterZ - 2.2);
+const snackSpot = new THREE.Vector3(2.5, 0, shopCenterZ - 3.3);
+const cashierSpot = new THREE.Vector3(3.4, 0, shopCenterZ + 3.0);
+
 const shelfMarker = createMarker(shelfSpot.x, shelfSpot.z, 0xffd21c);
+const snackMarker = createMarker(snackSpot.x, snackSpot.z, 0x38bdf8);
 const cashierMarker = createMarker(cashierSpot.x, cashierSpot.z, 0x38d97b);
 
 // --- KARAKTER MANUSIA SEMI-REALISTIS ---
@@ -381,53 +383,59 @@ function person(name, x, z, shirt, pants) {
     part(new THREE.BoxGeometry(0.25, 0.13, 0.43), shoeMat, pivot, [0, -0.77, 0.09]);
   }
 
-  part(new THREE.CylinderGeometry(0.29, 0.34, 0.78, 16), shirtMat, g, [0, 1.43, 0]);
-  part(new THREE.CylinderGeometry(0.30, 0.30, 0.12, 16), pantsMat, g, [0, 1.02, 0]);
-  part(new THREE.CylinderGeometry(0.105, 0.12, 0.17, 12), skin, g, [0, 1.91, 0]);
+  const bodyRig = new THREE.Group();
+  g.add(bodyRig);
+
+  part(new THREE.CylinderGeometry(0.29, 0.34, 0.78, 16), shirtMat, bodyRig, [0, 1.43, 0]);
+  part(new THREE.CylinderGeometry(0.30, 0.30, 0.12, 16), pantsMat, bodyRig, [0, 1.02, 0]);
+  part(new THREE.CylinderGeometry(0.105, 0.12, 0.17, 12), skin, bodyRig, [0, 1.91, 0]);
 
   const arms = [];
   for (const side of [-1, 1]) {
     const pivot = new THREE.Group();
     pivot.position.set(side * 0.36, 1.73, 0);
-    g.add(pivot);
+    bodyRig.add(pivot);
     arms.push(pivot);
     part(new THREE.SphereGeometry(0.16, 12, 10), shirtMat, pivot, [0, 0, 0]);
     part(new THREE.CapsuleGeometry(0.105, 0.48, 5, 10), shirtMat, pivot, [side * 0.015, -0.31, 0]);
     part(new THREE.SphereGeometry(0.095, 12, 10), skin, pivot, [side * 0.015, -0.62, 0.015]);
   }
 
-  part(new THREE.SphereGeometry(0.255, 18, 16), skin, g, [0, 2.16, 0], [0.88, 1.12, 0.9]);
-  for (const side of [-1, 1]) part(new THREE.SphereGeometry(0.055, 10, 8), skin, g, [side * 0.225, 2.16, 0]);
-  part(new THREE.SphereGeometry(0.258, 18, 12, 0, Math.PI * 2, 0, Math.PI * 0.58), hairMat, g, [0, 2.29, -0.015], [1.02, 0.78, 1.02]);
+  const headRig = new THREE.Group();
+  headRig.position.set(0, 2.16, 0);
+  bodyRig.add(headRig);
+
+  part(new THREE.SphereGeometry(0.255, 18, 16), skin, headRig, [0, 0, 0], [0.88, 1.12, 0.9]);
+  for (const side of [-1, 1]) part(new THREE.SphereGeometry(0.055, 10, 8), skin, headRig, [side * 0.225, 0, 0]);
+  part(new THREE.SphereGeometry(0.258, 18, 12, 0, Math.PI * 2, 0, Math.PI * 0.58), hairMat, headRig, [0, 0.13, -0.015], [1.02, 0.78, 1.02]);
 
   if (['IRNA', 'PUJA', 'DEPI'].includes(name)) {
     const hijabColor = { IRNA: 0x5b466f, PUJA: 0x263f68, DEPI: 0x9a4850 }[name];
     const hijabMat = mat(hijabColor);
-    part(new THREE.SphereGeometry(0.285, 18, 14, 0, Math.PI * 2, 0, Math.PI * 0.62), hijabMat, g, [0, 2.22, -0.025], [1.12, 1.05, 1.12]);
+    part(new THREE.SphereGeometry(0.285, 18, 14, 0, Math.PI * 2, 0, Math.PI * 0.62), hijabMat, headRig, [0, 0.06, -0.025], [1.12, 1.05, 1.12]);
     for (const side of [-1, 1]) {
-      const fold = part(new THREE.CapsuleGeometry(0.085, 0.35, 5, 10), hijabMat, g, [side * 0.205, 1.99, 0.025]);
+      const fold = part(new THREE.CapsuleGeometry(0.085, 0.35, 5, 10), hijabMat, bodyRig, [side * 0.205, 1.99, 0.025]);
       fold.rotation.z = side * 0.10;
     }
-    part(new THREE.CapsuleGeometry(0.23, 0.32, 5, 10), hijabMat, g, [0, 1.66, 0.12], [1.15, 1, 0.62]);
+    part(new THREE.CapsuleGeometry(0.23, 0.32, 5, 10), hijabMat, bodyRig, [0, 1.66, 0.12], [1.15, 1, 0.62]);
   }
 
   for (const side of [-1, 1]) {
-    part(new THREE.SphereGeometry(0.027, 8, 8), mat(0xf5eee3), g, [side * 0.085, 2.18, 0.218]);
-    part(new THREE.SphereGeometry(0.013, 8, 8), detail, g, [side * 0.085, 2.18, 0.241]);
+    part(new THREE.SphereGeometry(0.027, 8, 8), mat(0xf5eee3), headRig, [side * 0.085, 0.02, 0.218]);
+    part(new THREE.SphereGeometry(0.013, 8, 8), detail, headRig, [side * 0.085, 0.02, 0.241]);
   }
-  part(new THREE.SphereGeometry(0.025, 8, 8), skin, g, [0, 2.105, 0.23], [0.8, 1, 1]);
-  part(new THREE.BoxGeometry(0.085, 0.018, 0.025), mat(0x70483d), g, [0, 2.045, 0.222]);
-  part(new THREE.BoxGeometry(0.105, 0.13, 0.018), mat(0xd8dce0), g, [-0.17, 1.53, 0.29]);
-  part(new THREE.BoxGeometry(0.09, 0.045, 0.02), mat(0xf4f1e9), g, [0.17, 1.68, 0.29]);
+  part(new THREE.SphereGeometry(0.025, 8, 8), skin, headRig, [0, -0.055, 0.23], [0.8, 1, 1]);
+  part(new THREE.BoxGeometry(0.085, 0.018, 0.025), mat(0x70483d), headRig, [0, -0.115, 0.222]);
+  part(new THREE.BoxGeometry(0.105, 0.13, 0.018), mat(0xd8dce0), bodyRig, [-0.17, 1.53, 0.29]);
+  part(new THREE.BoxGeometry(0.09, 0.045, 0.02), mat(0xf4f1e9), bodyRig, [0.17, 1.68, 0.29]);
 
-  // Name Tag
   const tagCanvas = document.createElement('canvas');
   tagCanvas.width = 256; tagCanvas.height = 72;
   const tagCtx = tagCanvas.getContext('2d');
   tagCtx.fillStyle = 'rgba(16,24,32,0.88)';
   tagCtx.beginPath(); tagCtx.roundRect(8, 8, 240, 56, 14); tagCtx.fill();
   tagCtx.strokeStyle = 'rgba(255,255,255,0.55)'; tagCtx.lineWidth = 2; tagCtx.stroke();
-  tagCtx.fillStyle = '#fff'; tagCtx.font = 'bold 30px Arial';
+  tagCtx.fillStyle = '#fff'; tagCtx.font = 'bold 28px Arial';
   tagCtx.textAlign = 'center'; tagCtx.textBaseline = 'middle'; tagCtx.fillText(name, 128, 37);
 
   const label = new THREE.Sprite(
@@ -437,27 +445,58 @@ function person(name, x, z, shirt, pants) {
   label.scale.set(1.8, 0.5, 1);
   g.add(label);
 
-  g.userData = { name, arms, legs, label };
+  g.userData = { name, bodyRig, headRig, arms, legs, label };
   return g;
 }
 
-const player = person('DANI', 0, 5, 0xe51e2a, 0x263c55);
+const player = person('DANI', 0, 2, 0xe51e2a, 0x263c55);
+
+// Staf toko: Dika angkat barang, Ari lap kaca, Depi/Irna/Puja layani pembeli
+const dika = person('DIKA', -2.6, shopCenterZ - 2.3, 0xe51e2a, 0x263c55);
+const carriedBox = new THREE.Mesh(new THREE.BoxGeometry(0.48, 0.38, 0.48), mat(0xc69458));
+carriedBox.castShadow = true;
+dika.userData.bodyRig.add(carriedBox);
+
+const ari = person('ARI', -4.3, shopFrontZ + 0.75, 0xe51e2a, 0x263c55);
+const clothWiper = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.16, 0.04), mat(0xffd21c));
+ari.userData.arms[1].add(clothWiper);
+clothWiper.position.set(0.02, -0.64, 0.06);
+
+const depi = person('DEPI', 2.4, shopCenterZ + 0.85, 0xe51e2a, 0x263c55);
+const irna = person('IRNA', 3.4, shopCenterZ + 0.85, 0xe51e2a, 0x263c55);
+const puja = person('PUJA', 4.4, shopCenterZ + 0.85, 0xe51e2a, 0x263c55);
+
+const npcs = [dika, ari, depi, irna, puja];
 
 const npcDialogs = {
-  ARI: 'Ari: "Pagi Dan! Rak tengah agak berantakan, tolong dicek setelah masuk ya."',
-  IRNA: 'Irna: "Shift pagi ramai nih, siap-siap jaga kasir setelah stok rapi!"',
-  PUJA: 'Puja: "Halo Dani! Semangat kerjanya hari ini, target omzet kita tinggi."',
-  DIKA: 'Dika: "Barang kiriman pagi sudah masuk semua ke dalam toko."',
-  DEPI: 'Depi: "Selamat bertugas Dani! Langsung masuk lewat pintu utama aja."'
+  DIKA: 'Dika: "Lagi angkat kardus stok nih Dan, biar rak gak kosong!"',
+  ARI: 'Ari: "Kaca etalase depan wajib kinclong biar pembeli makin tertarik mampir."',
+  DEPI: 'Depi: "Selamat datang di Alfamart! Mau belanja snack atau cek kasir?"',
+  IRNA: 'Irna: "Pelayanan kasir lancar, struk dan kembalian sudah dicek semua."',
+  PUJA: 'Puja: "Kalau stamina Dani turun, mampir ke chiller snack & minuman ya!"'
 };
 
-const npcs = [
-  person('ARI', -5.5, -17.5, 0xe51e2a, 0x263c55),
-  person('IRNA', 5.5, -17.5, 0xe51e2a, 0x263c55),
-  person('PUJA', -3.2, -19.5, 0xe51e2a, 0x263c55),
-  person('DIKA', 3.2, -19.5, 0xe51e2a, 0x263c55),
-  person('DEPI', 1.6, -16.8, 0xe51e2a, 0x263c55)
-];
+// --- PEMBELI YANG JALAN MASUK, ANTRE DI KASIR & KELUAR TOKO ---
+const buyerShirts = [0x2b6cb0, 0x2f855a, 0xd69e2e, 0x805ad5];
+const buyerPants = [0x1a202c, 0x4a5568, 0x2d3748, 0x2b3640];
+
+const walkers = [0, 1].map((idx) => {
+  const mesh = person(
+    idx === 0 ? 'PEMBELI 1' : 'PEMBELI 2',
+    idx === 0 ? -1.8 : 1.8,
+    shopFrontZ + 6 + idx * 3.2,
+    buyerShirts[idx],
+    buyerPants[idx]
+  );
+  const queueSpot = new THREE.Vector3(idx === 0 ? 2.8 : 3.9, 0, shopCenterZ + 2.65);
+  return {
+    mesh,
+    queueSpot,
+    exitSpot: new THREE.Vector3(idx === 0 ? -2.2 : 2.2, 0, shopFrontZ + 7.5),
+    mode: idx === 0 ? 'toQueue' : 'waitStart',
+    waitTimer: idx === 0 ? 0 : 3.5
+  };
+});
 
 // Motor parkir
 function bike(x, z) {
@@ -471,16 +510,17 @@ function bike(x, z) {
   box(0.9, 0.22, 0.35, 0xc9272e, x, 0.8, z);
   box(0.45, 0.18, 0.3, 0x20252a, x, 1.05, z - 0.1);
 }
-bike(-7, -8); bike(-5.2, -8);
+bike(-7.5, -8.5); bike(-5.6, -8.5);
 
 // --- STATE GAME & EKONOMI ---
 const state = {
   saldo: 2000000,
   stamina: 100,
   day: 1,
-  minutes: 8 * 60, // mulai jam 08:00
+  minutes: 8 * 60,
   shelfChecked: false,
   customersServed: 0,
+  snackToggle: false,
   currentAction: null
 };
 
@@ -504,12 +544,11 @@ function updateMoneyUI() {
   moneyEl.innerHTML = `Saldo:<br><b>Rp${state.saldo.toLocaleString('id-ID')}</b>`;
 }
 
-// Toggle Help di HP
-const helpBtn = document.getElementById('help-toggle');
-const helpBox = document.getElementById('help');
-helpBtn.addEventListener('click', () => helpBox.classList.toggle('open'));
+document.getElementById('help-toggle').addEventListener('click', () => {
+  document.getElementById('help').classList.toggle('open');
+});
 
-// --- KONTROL INPUT (KEYBOARD, JOYSTICK, TOUCH CAMERA) ---
+// --- KONTROL INPUT ---
 const keys = {};
 addEventListener('keydown', e => {
   const k = e.key.toLowerCase();
@@ -535,74 +574,63 @@ function joyMove(e) {
 }
 
 stick.addEventListener('pointerdown', e => {
-  e.preventDefault();
-  stickPointer = e.pointerId;
-  stick.setPointerCapture(e.pointerId);
-  joyMove(e);
+  e.preventDefault(); stickPointer = e.pointerId; stick.setPointerCapture(e.pointerId); joyMove(e);
 });
-stick.addEventListener('pointermove', e => {
-  if (e.pointerId === stickPointer) joyMove(e);
-});
-function resetStick() {
-  stickPointer = null;
-  joy = { x: 0, y: 0 };
-  knob.style.transform = '';
-}
+stick.addEventListener('pointermove', e => { if (e.pointerId === stickPointer) joyMove(e); });
+function resetStick() { stickPointer = null; joy = { x: 0, y: 0 }; knob.style.transform = ''; }
 ['pointerup', 'pointercancel', 'lostpointercapture'].forEach(ev => stick.addEventListener(ev, resetStick));
 
 const runBtn = document.getElementById('run');
-runBtn.addEventListener('pointerdown', e => {
-  e.preventDefault();
-  running = true;
-  runBtn.setPointerCapture(e.pointerId);
-});
+runBtn.addEventListener('pointerdown', e => { e.preventDefault(); running = true; runBtn.setPointerCapture(e.pointerId); });
 ['pointerup', 'pointercancel', 'lostpointercapture'].forEach(ev => runBtn.addEventListener(ev, () => running = false));
 
-// Putar kamera dengan Mouse MAUPUN Sentuhan Layar (HP)
 let yaw = 0, camPointer = null, lastX = 0;
 renderer.domElement.addEventListener('pointerdown', e => {
-  if (e.pointerId !== stickPointer) {
-    camPointer = e.pointerId;
-    lastX = e.clientX;
-  }
+  if (e.pointerId !== stickPointer) { camPointer = e.pointerId; lastX = e.clientX; }
 });
 addEventListener('pointermove', e => {
-  if (e.pointerId === camPointer) {
-    yaw -= (e.clientX - lastX) * 0.007;
-    lastX = e.clientX;
-  }
+  if (e.pointerId === camPointer) { yaw -= (e.clientX - lastX) * 0.007; lastX = e.clientX; }
 });
 addEventListener('pointerup', e => { if (e.pointerId === camPointer) camPointer = null; });
 addEventListener('pointercancel', e => { if (e.pointerId === camPointer) camPointer = null; });
 
-// --- LOGIKA AKSI KONTEKSTUAL ---
 function triggerAction() {
   const act = state.currentAction;
   if (!act) {
-    showToast('Dekati rekan kerja, rak barang, atau meja kasir dulu.', '#ffd21c');
+    showToast('Dekati rekan kerja, rak barang, chiller snack, atau meja kasir.', '#ffd21c');
     return;
   }
-
   if (act.type === 'npc') {
     const name = act.target.userData.name;
-    // Hadapkan NPC ke Dani saat diajak bicara
-    act.target.lookAt(player.position.x, 0, player.position.z);
     showToast(npcDialogs[name] || `${name}: "Halo Dani!"`, '#4cc9f0');
   } else if (act.type === 'shelf') {
-    if (state.stamina < 12) {
-      showToast('Stamina terlalu rendah! Istirahat sebentar dulu.', '#ff595e');
-      return;
-    }
+    if (state.stamina < 12) { showToast('Stamina terlalu rendah! Beli snack/minuman dulu.', '#ff595e'); return; }
     state.stamina = Math.max(0, state.stamina - 12);
     state.shelfChecked = true;
     state.saldo += 25000;
     updateMoneyUI();
-    showToast('Rak produk berhasil dirapikan! Bonus shift +Rp25.000', '#38d97b');
-  } else if (act.type === 'cashier') {
-    if (state.stamina < 10) {
-      showToast('Stamina habis! Tunggu pulih sebelum melayani kasir.', '#ff595e');
+    showToast('Rak produk dirapikan! Bonus shift +Rp25.000', '#38d97b');
+  } else if (act.type === 'snack') {
+    const useCombo = state.snackToggle;
+    state.snackToggle = !state.snackToggle;
+    const item = useCombo
+      ? { name: 'Kopi Susu Dingin', price: 10000, heal: 25 }
+      : { name: 'Roti & Air Mineral', price: 15000, heal: 40 };
+
+    if (state.saldo < item.price) {
+      showToast('Saldo tidak cukup untuk membeli snack/minuman!', '#ff595e');
       return;
     }
+    if (state.stamina >= 99) {
+      showToast('Stamina Dani masih penuh!', '#38bdf8');
+      return;
+    }
+    state.saldo -= item.price;
+    state.stamina = Math.min(100, state.stamina + item.heal);
+    updateMoneyUI();
+    showToast(`Beli ${item.name} (-Rp${item.price.toLocaleString('id-ID')}) • Stamina +${item.heal}%`, '#38bdf8');
+  } else if (act.type === 'cashier') {
+    if (state.stamina < 10) { showToast('Stamina habis! Beli snack/minuman untuk isi tenaga.', '#ff595e'); return; }
     state.stamina = Math.max(0, state.stamina - 10);
     state.customersServed += 1;
     const tip = state.shelfChecked ? 50000 : 30000;
@@ -611,12 +639,10 @@ function triggerAction() {
     showToast(`Transaksi kasir #${state.customersServed} selesai! +Rp${tip.toLocaleString('id-ID')}`, '#38d97b');
   }
 }
-
 interactBtn.addEventListener('click', triggerAction);
 
-// --- DETEKSI TABRAKAN (COLLISION) ---
 function resolveCollisions(pos) {
-  const r = 0.42; // radius tubuh pemain
+  const r = 0.42;
   for (const c of colliders) {
     if (pos.x + r > c.minX && pos.x - r < c.maxX && pos.z + r > c.minZ && pos.z - r < c.maxZ) {
       const overlapLeft = (pos.x + r) - c.minX;
@@ -632,7 +658,97 @@ function resolveCollisions(pos) {
   }
 }
 
-// --- LOOP UTAMA ANIMASI ---
+function animateWalkLimbs(personObj, t, speedMult = 1, active = true) {
+  if (!active) {
+    personObj.userData.legs.forEach(p => p.rotation.x *= 0.8);
+    personObj.userData.arms.forEach(p => p.rotation.x *= 0.8);
+    return;
+  }
+  const swing = Math.sin(t * 9 * speedMult) * 0.48;
+  personObj.userData.legs.forEach((p, i) => p.rotation.x = i === 0 ? swing : -swing);
+  personObj.userData.arms.forEach((p, i) => p.rotation.x = i === 0 ? -swing : swing);
+}
+
+// --- ANIMASI AKTIVITAS REKAN KERJA & PEMBELI JALAN/ANTRE ---
+function updateNpcAndWalkers(dt, t) {
+  // 1. DIKA: Mengangkat kardus
+  const liftCycle = (Math.sin(t * 2.2) + 1) * 0.5;
+  dika.rotation.y = 0.35;
+  dika.position.z = shopCenterZ - 2.3 + Math.sin(t * 1.4) * 0.45;
+  dika.userData.bodyRig.position.y = -0.14 * (1 - liftCycle);
+  dika.userData.arms[0].rotation.x = -0.55 - liftCycle * 0.95;
+  dika.userData.arms[1].rotation.x = -0.55 - liftCycle * 0.95;
+  carriedBox.position.set(0, 1.15 + liftCycle * 0.42, 0.48);
+
+  // 2. ARI: Membersihkan kaca depan
+  ari.rotation.y = Math.PI;
+  ari.position.x = -4.3 + Math.sin(t * 1.1) * 1.3;
+  const wipeX = Math.sin(t * 8) * 0.42;
+  const wipeY = Math.cos(t * 4) * 0.14;
+  ari.userData.arms[1].rotation.x = -1.25 + wipeY;
+  ari.userData.arms[1].rotation.z = -0.25 + wipeX;
+  ari.userData.headRig.rotation.y = wipeX * 0.35;
+  const walkAri = Math.sin(t * 5) * 0.25;
+  ari.userData.legs[0].rotation.x = walkAri;
+  ari.userData.legs[1].rotation.x = -walkAri;
+
+  // 3. DEPI, IRNA, PUJA: Melayani pembeli di kasir
+  [depi, irna, puja].forEach((staff, idx) => {
+    const p = t * 2.4 + idx * 1.3;
+    staff.rotation.y = Math.PI;
+    staff.userData.headRig.rotation.y = Math.sin(p * 0.7) * 0.28;
+    staff.userData.headRig.rotation.x = Math.sin(p * 1.3) * 0.08;
+    staff.userData.arms[0].rotation.x = -0.45 + Math.sin(p) * 0.32;
+    staff.userData.arms[1].rotation.x = -0.45 - Math.cos(p) * 0.32;
+    staff.userData.bodyRig.position.y = Math.abs(Math.sin(p * 0.8)) * 0.03;
+  });
+
+  // 4. PEMBELI: Jalan masuk ke pintu -> antre di kasir -> jalan keluar
+  let anyBuyerNearDoor = false;
+  walkers.forEach((w) => {
+    if (w.mode === 'waitStart') {
+      w.waitTimer -= dt;
+      animateWalkLimbs(w.mesh, t, 1, false);
+      if (w.waitTimer <= 0) w.mode = 'toQueue';
+      return;
+    }
+
+    const goal = w.mode === 'toQueue' ? w.queueSpot : w.exitSpot;
+    const toGoal = new THREE.Vector3(goal.x - w.mesh.position.x, 0, goal.z - w.mesh.position.z);
+    const dist = toGoal.length();
+
+    if (Math.abs(w.mesh.position.z - shopFrontZ) < 2.6 && Math.abs(w.mesh.position.x) < 2.2) {
+      anyBuyerNearDoor = true;
+    }
+
+    if (dist > 0.22) {
+      toGoal.normalize();
+      w.mesh.position.addScaledVector(toGoal, dt * 2.3);
+      w.mesh.rotation.y = Math.atan2(toGoal.x, toGoal.z);
+      animateWalkLimbs(w.mesh, t, 0.85, true);
+    } else {
+      animateWalkLimbs(w.mesh, t, 1, false);
+      if (w.mode === 'toQueue') {
+        w.mesh.rotation.y = Math.PI; // menghadap ke kasir
+        w.waitTimer += dt;
+        w.mesh.userData.headRig.rotation.x = Math.sin(t * 4) * 0.1;
+        if (w.waitTimer >= 4.2) {
+          w.waitTimer = 0;
+          w.mode = 'toExit';
+        }
+      } else {
+        // Kembali ke titik awal luar toko untuk siklus berikutnya
+        w.mesh.position.set(w.exitSpot.x, 0, shopFrontZ + 7.5);
+        w.mode = 'waitStart';
+        w.waitTimer = 2.5;
+      }
+    }
+  });
+
+  return anyBuyerNearDoor;
+}
+
+// --- LOOP UTAMA ---
 const clock = new THREE.Clock();
 let elapsed = 0;
 
@@ -641,14 +757,14 @@ function animate() {
   const dt = Math.min(clock.getDelta(), 0.05);
   elapsed += dt;
 
-  // Input gerak
+  const buyerNearDoor = updateNpcAndWalkers(dt, elapsed);
+
   const isSprintInput = running || keys.shift;
   const fwd = (keys.w || keys.arrowup ? -1 : 0) + (keys.s || keys.arrowdown ? 1 : 0) + joy.y;
   const side = (keys.d || keys.arrowright ? 1 : 0) + (keys.a || keys.arrowleft ? -1 : 0) + joy.x;
   const moveVec = new THREE.Vector3(side, 0, fwd);
   const isMoving = moveVec.lengthSq() > 0.01;
 
-  // Stamina & Kecepatan
   const canSprint = isSprintInput && isMoving && state.stamina > 2;
   if (canSprint) {
     state.stamina = Math.max(0, state.stamina - dt * 24);
@@ -663,60 +779,58 @@ function animate() {
     const speed = canSprint ? 6.2 : 3.4;
     player.position.addScaledVector(moveVec, dt * speed);
     player.rotation.y = Math.atan2(moveVec.x, moveVec.z);
-
-    const swing = Math.sin(elapsed * (canSprint ? 13 : 8)) * 0.5;
-    player.userData.legs.forEach((p, i) => p.rotation.x = i === 0 ? swing : -swing);
-    player.userData.arms.forEach((p, i) => p.rotation.x = i === 0 ? -swing : swing);
+    animateWalkLimbs(player, elapsed, canSprint ? 1.45 : 0.9, true);
   } else {
-    // Kembalikan pose anggota badan saat diam
-    player.userData.legs.forEach(p => p.rotation.x *= 0.8);
-    player.userData.arms.forEach(p => p.rotation.x *= 0.8);
+    animateWalkLimbs(player, elapsed, 1, false);
   }
 
-  // Batas dunia & tabrakan dinding
-  player.position.x = THREE.MathUtils.clamp(player.position.x, -9.5, 9.5);
-  player.position.z = THREE.MathUtils.clamp(player.position.z, -28.4, 34);
+  player.position.x = THREE.MathUtils.clamp(player.position.x, -11.5, 11.5);
+  player.position.z = THREE.MathUtils.clamp(player.position.z, shopBackZ + 0.6, 35);
   resolveCollisions(player.position);
 
-  // Animasi pintu toko otomatis terbuka saat pemain dekat pintu
-  const doorPos = new THREE.Vector3(0, 0, shopZ + 3.45);
-  const nearDoor = player.position.distanceTo(doorPos) < 3.4;
-  const targetDoorOffset = nearDoor ? 1.65 : 0.63;
+  // Pintu geser otomatis untuk Dani maupun pembeli
+  const doorPos = new THREE.Vector3(0, 0, shopFrontZ);
+  const nearDoor = player.position.distanceTo(doorPos) < 3.6 || buyerNearDoor;
+  const targetDoorOffset = nearDoor ? 1.95 : 0.78;
   doorLeft.position.x = THREE.MathUtils.lerp(doorLeft.position.x, -targetDoorOffset, 0.12);
   doorRight.position.x = THREE.MathUtils.lerp(doorRight.position.x, targetDoorOffset, 0.12);
 
-  // Animasi marker lantai
   shelfMarker.rotation.z = elapsed * 1.5;
+  snackMarker.rotation.z = elapsed * 1.5;
   cashierMarker.rotation.z = -elapsed * 1.5;
 
-  // Kamera mengikuti pemain (lebih dekat saat di dalam toko agar tidak terhalang atap)
-  const insideShop = player.position.z < shopZ + 3.2;
-  const camDist = insideShop ? 6.2 : 12.5;
-  const camHeight = insideShop ? 3.2 : 6.4;
+  const insideShop = player.position.z < shopFrontZ && player.position.z > shopBackZ && Math.abs(player.position.x) < shopW / 2;
+  const camDist = insideShop ? 6.6 : 13.0;
+  const camHeight = insideShop ? 3.4 : 6.6;
   const target = player.position.clone();
   const desired = new THREE.Vector3(Math.sin(yaw) * camDist, camHeight, Math.cos(yaw) * camDist);
   camera.position.lerp(target.clone().add(desired), 0.1);
   camera.lookAt(target.x, target.y + 1.2, target.z);
 
-  // Evaluasi Interaksi Terdekat & Update UI Tombol AKSI
   const nearestNpc = npcs
     .map(n => ({ n, d: n.position.distanceTo(player.position) }))
     .sort((a, b) => a.d - b.d)[0];
 
   const distShelf = player.position.distanceTo(shelfSpot);
+  const distSnack = player.position.distanceTo(snackSpot);
   const distCashier = player.position.distanceTo(cashierSpot);
 
-  if (nearestNpc && nearestNpc.d < 2.8) {
+  if (nearestNpc && nearestNpc.d < 2.9) {
     state.currentAction = { type: 'npc', target: nearestNpc.n };
     interactBtn.textContent = `SAPA\n${nearestNpc.n.userData.name}`;
     interactBtn.classList.add('ready');
     statusEl.textContent = `Dekat ${nearestNpc.n.userData.name} — Tekan SAPA untuk mengobrol`;
-  } else if (distShelf < 2.1) {
+  } else if (distSnack < 2.1) {
+    state.currentAction = { type: 'snack' };
+    interactBtn.textContent = state.snackToggle ? 'KOPI\nRp10rb' : 'ROTI+AIR\nRp15rb';
+    interactBtn.classList.add('ready');
+    statusEl.textContent = 'Chiller Snack & Minuman — Tekan AKSI untuk beli & isi stamina';
+  } else if (distShelf < 2.2) {
     state.currentAction = { type: 'shelf' };
     interactBtn.textContent = 'CEK\nRAK';
     interactBtn.classList.add('ready');
     statusEl.textContent = 'Area Rak Produk — Tekan CEK RAK untuk merapikan stok';
-  } else if (distCashier < 2.2) {
+  } else if (distCashier < 2.3) {
     state.currentAction = { type: 'cashier' };
     interactBtn.textContent = 'LAYANI\nKASIR';
     interactBtn.classList.add('ready');
@@ -725,16 +839,11 @@ function animate() {
     state.currentAction = null;
     interactBtn.textContent = 'AKSI';
     interactBtn.classList.remove('ready');
-    if (insideShop) {
-      statusEl.textContent = state.shelfChecked
-        ? 'Di Dalam Toko • Menuju Meja Kasir (kanan depan)'
-        : 'Di Dalam Toko • Cek Rak Barang (lingkaran kuning) atau Kasir';
-    } else {
-      statusEl.textContent = 'Halaman Toko • Masuk lewat pintu kaca depan untuk mulai shift';
-    }
+    statusEl.textContent = insideShop
+      ? 'Dalam Toko • Chiller biru (Snack/Stamina), Rak kuning, Kasir hijau'
+      : 'Halaman Toko • Pembeli masuk ke kasir, masuk pintu untuk ke dalam toko';
   }
 
-  // Sistem Waktu & Pergantian Hari (1 detik nyata = 1 menit game)
   state.minutes += dt;
   if (state.minutes >= 24 * 60) {
     state.minutes -= 24 * 60;
@@ -745,8 +854,7 @@ function animate() {
   }
   const hh = String(Math.floor(state.minutes / 60)).padStart(2, '0');
   const mm = String(Math.floor(state.minutes % 60)).padStart(2, '0');
-  const areaLabel = insideShop ? 'Dalam Toko' : 'Halaman';
-  clockEl.innerHTML = `Hari ${state.day} • ${hh}:${mm}<br><span style="color:#a7d8f0">Area: ${areaLabel}</span>`;
+  clockEl.innerHTML = `Hari ${state.day} • ${hh}:${mm}<br><span style="color:#a7d8f0">Area: ${insideShop ? 'Dalam Toko' : 'Halaman'}</span>`;
 
   renderer.render(scene, camera);
 }
