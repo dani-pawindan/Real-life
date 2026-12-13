@@ -390,23 +390,18 @@ function createGranMax() {
     return mesh;
   }
 
-  // Kabin depan & bodi belakang Gran Max
   part(new THREE.BoxGeometry(1.78, 1.35, 1.55), cabinWhite, [0, 0.95, 1.05]);
   part(new THREE.BoxGeometry(1.82, 1.85, 2.35), bodyWhite, [0, 1.25, -0.85]);
-  // Kaca depan & samping kabin
   part(new THREE.BoxGeometry(1.56, 0.58, 0.08), glassDark, [0, 1.25, 1.81], [-0.15, 0, 0]);
   part(new THREE.BoxGeometry(0.06, 0.52, 0.95), glassDark, [-0.90, 1.25, 1.12]);
   part(new THREE.BoxGeometry(0.06, 0.52, 0.95), glassDark, [0.90, 1.25, 1.12]);
-  // Bumper & lampu depan
   part(new THREE.BoxGeometry(1.86, 0.34, 0.22), bumperMat, [0, 0.42, 1.86]);
   part(new THREE.BoxGeometry(0.32, 0.18, 0.06), mat(0xfff3b0, 0.2, 0.1), [-0.62, 0.65, 1.84]);
   part(new THREE.BoxGeometry(0.32, 0.18, 0.06), mat(0xfff3b0, 0.2, 0.1), [0.62, 0.65, 1.84]);
-  // Lis aksen merah-kuning-biru di bodi Gran Max
   part(new THREE.BoxGeometry(1.85, 0.12, 2.38), mat(0xe51e2a), [0, 1.55, -0.85]);
   part(new THREE.BoxGeometry(1.85, 0.08, 2.38), mat(0xffd21c), [0, 1.44, -0.85]);
   part(new THREE.BoxGeometry(1.85, 0.08, 2.38), mat(0x1769aa), [0, 1.35, -0.85]);
 
-  // 4 Roda
   const wheels = [];
   for (const wx of [-0.92, 0.92]) {
     for (const wz of [1.15, -1.25]) {
@@ -526,8 +521,8 @@ function person(name, x, z, shirt, pants, isPlayer = false, isKorwil = false) {
 
 const player = person('DANI', 0, 2, 0xe51e2a, 0x263c55, true, false);
 
-// Karakter KORWIL (kemeja/seragam formal gelap dengan aksen emas/merah)
-const korwil = person('KORWIL', parkSpot.x - 1.1, parkSpot.z, 0x1b2d45, 0x161b22, false, true);
+// Karakter KORWIL (posisinya dijaga agar tidak menabrak Ari & Gran Max)
+const korwil = person('KORWIL', parkSpot.x - 1.5, parkSpot.z + 1.2, 0x1b2d45, 0x161b22, false, true);
 korwil.visible = false;
 
 const dika = person('DIKA', -2.6, shopCenterZ - 2.3, 0xe51e2a, 0x263c55);
@@ -552,8 +547,8 @@ const broomHead = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.14, 0.12), mat(0x
 broomHead.position.set(0, -1.28, 0);
 broomGroup.add(broomHead);
 
-const depi = person('DEPI', 2.8, shopCenterZ + 0.85, 0xe51e2a, 0x263c55);
-const puja = person('PUJA', 4.0, shopCenterZ + 0.85, 0xe51e2a, 0x263c55);
+const depi = person('DEPI', 2.7, shopCenterZ + 0.85, 0xe51e2a, 0x263c55);
+const puja = person('PUJA', 4.1, shopCenterZ + 0.85, 0xe51e2a, 0x263c55);
 
 const npcs = [dika, ari, irna, depi, puja, korwil];
 
@@ -566,41 +561,43 @@ const npcDialogs = {
   KORWIL: 'Korwil: "Bagus! Pastikan stok rapi, lantai bersih, dan kasir sigap melayani pelanggan."'
 };
 
-// --- CUSTOMER ---
+// --- CUSTOMER (Rute & Titik Antre Terpisah Agar Tidak Bertumpuk) ---
 const buyerShirts = [0x2b6cb0, 0x2f855a, 0xd69e2e, 0x805ad5];
 const buyerPants = [0x1a202c, 0x4a5568, 0x2d3748, 0x2b3640];
 
-const doorOuter = new THREE.Vector3(0, 0, shopFrontZ + 1.4);
-const doorInner = new THREE.Vector3(0, 0, shopFrontZ - 1.4);
+const doorOuterLeft = new THREE.Vector3(-0.65, 0, shopFrontZ + 1.4);
+const doorInnerLeft = new THREE.Vector3(-0.65, 0, shopFrontZ - 1.4);
+const doorOuterRight = new THREE.Vector3(0.65, 0, shopFrontZ + 1.4);
+const doorInnerRight = new THREE.Vector3(0.65, 0, shopFrontZ - 1.4);
 
 const walkers = [
   {
-    mesh: person('BELANJA', -1.4, shopFrontZ + 6.5, buyerShirts[0], buyerPants[0]),
+    mesh: person('BELANJA', -1.8, shopFrontZ + 6.5, buyerShirts[0], buyerPants[0]),
     route: [
-      new THREE.Vector3(-1.4, 0, shopFrontZ + 4.5),
-      doorOuter.clone(),
-      doorInner.clone(),
+      new THREE.Vector3(-1.8, 0, shopFrontZ + 4.5),
+      doorOuterLeft.clone(),
+      doorInnerLeft.clone(),
       new THREE.Vector3(-3.3, 0, shopCenterZ - 1.4),
-      new THREE.Vector3(2.8, 0, shopCenterZ + 2.65),
-      doorInner.clone(),
-      doorOuter.clone(),
-      new THREE.Vector3(-1.8, 0, shopFrontZ + 7.5)
+      new THREE.Vector3(2.5, 0, shopCenterZ + 2.75), // Antre di meja kasir Depi
+      doorInnerLeft.clone(),
+      doorOuterLeft.clone(),
+      new THREE.Vector3(-2.4, 0, shopFrontZ + 7.5)
     ],
     stepIndex: 0,
     dwellTimer: 0,
     bagMesh: null
   },
   {
-    mesh: person('CUSTOMER', 1.6, shopFrontZ + 9.5, buyerShirts[1], buyerPants[1]),
+    mesh: person('CUSTOMER', 1.8, shopFrontZ + 10.5, buyerShirts[1], buyerPants[1]),
     route: [
-      new THREE.Vector3(1.6, 0, shopFrontZ + 4.5),
-      doorOuter.clone(),
-      doorInner.clone(),
+      new THREE.Vector3(1.8, 0, shopFrontZ + 4.5),
+      doorOuterRight.clone(),
+      doorInnerRight.clone(),
       new THREE.Vector3(2.4, 0, shopCenterZ - 2.6),
-      new THREE.Vector3(3.9, 0, shopCenterZ + 2.65),
-      doorInner.clone(),
-      doorOuter.clone(),
-      new THREE.Vector3(2.2, 0, shopFrontZ + 7.5)
+      new THREE.Vector3(4.2, 0, shopCenterZ + 2.75), // Antre di meja kasir Puja (terpisah 1.7m)
+      doorInnerRight.clone(),
+      doorOuterRight.clone(),
+      new THREE.Vector3(2.4, 0, shopFrontZ + 8.5)
     ],
     stepIndex: 0,
     dwellTimer: 0,
@@ -639,7 +636,6 @@ const state = {
   customersServed: 0,
   snackToggle: false,
   currentAction: null,
-  // Status kunjungan Gran Max & Korwil: 'approaching' | 'parked' | 'leaving'
   visitPhase: 'approaching',
   visitTimer: 0,
   korwilRewardGiven: false
@@ -797,6 +793,54 @@ function resolveCollisions(pos) {
   }
 }
 
+// --- SISTEM ANTI-BERTUMPUK ANTAR SEMUA KARAKTER ---
+function resolveCharacterCollisions() {
+  // Kumpulkan semua karakter aktif beserta bobot gerak (0 = diam/pekerja tetap, 1 = bergerak)
+  const entities = [
+    { obj: player, weight: 1.0 },
+    { obj: dika, weight: 0.15 },
+    { obj: ari, weight: 0.15 },
+    { obj: irna, weight: 0.15 },
+    { obj: depi, weight: 0.0 },
+    { obj: puja, weight: 0.0 },
+    ...(korwil.visible ? [{ obj: korwil, weight: 0.6 }] : []),
+    ...walkers.map(w => ({ obj: w.mesh, weight: 0.85 }))
+  ];
+
+  const minDist = 0.92; // Jarak aman antar pusat tubuh karakter (meter)
+
+  for (let i = 0; i < entities.length; i++) {
+    for (let j = i + 1; j < entities.length; j++) {
+      const a = entities[i];
+      const b = entities[j];
+      const dx = b.obj.position.x - a.obj.position.x;
+      const dz = b.obj.position.z - a.obj.position.z;
+      const distSq = dx * dx + dz * dz;
+
+      if (distSq < minDist * minDist) {
+        const dist = Math.sqrt(distSq) || 0.001;
+        const overlap = minDist - dist;
+        const nx = dx / dist;
+        const nz = dz / dist;
+
+        const totalWeight = a.weight + b.weight;
+        if (totalWeight > 0) {
+          const pushA = overlap * (a.weight / totalWeight);
+          const pushB = overlap * (b.weight / totalWeight);
+
+          a.obj.position.x -= nx * pushA;
+          a.obj.position.z -= nz * pushA;
+          b.obj.position.x += nx * pushB;
+          b.obj.position.z += nz * pushB;
+
+          if (a.weight > 0) resolveCollisions(a.obj.position);
+          if (b.weight > 0) resolveCollisions(b.obj.position);
+        }
+      }
+    }
+  }
+}
+
 function clampCameraToWalls(camPos, insideShop) {
   if (insideShop) {
     camPos.x = THREE.MathUtils.clamp(camPos.x, -shopW / 2 + 0.65, shopW / 2 - 0.65);
@@ -843,15 +887,16 @@ function updateGranMaxAndKorwil(dt, t) {
       state.visitTimer = 0;
       state.korwilRewardGiven = false;
       korwil.visible = true;
-      korwil.position.set(parkSpot.x - 1.1, 0, parkSpot.z + 0.5);
+      korwil.position.set(parkSpot.x - 1.6, 0, parkSpot.z + 1.2);
       showToast('Mobil Gran Max parkir di depan toko! KORWIL datang mengecek.', '#ffd21c');
     }
   } else if (state.visitPhase === 'parked') {
     state.visitTimer += dt;
-    // Korwil berjalan pelan memeriksa area depan toko
-    const inspectX = parkSpot.x - 1.4 + Math.sin(t * 0.9) * 1.6;
+    // Area jalan Korwil di sisi kanan depan toko (tidak bertabrakan dengan Ari di sisi kiri)
+    const inspectX = 3.2 + Math.sin(t * 0.85) * 1.3;
     const dx = inspectX - korwil.position.x;
     korwil.position.x = inspectX;
+    korwil.position.z = parkSpot.z + 1.1;
     korwil.rotation.y = dx >= 0 ? Math.PI / 2 : -Math.PI / 2;
     korwil.userData.headRig.rotation.y = Math.sin(t * 2) * 0.25;
     animateWalkLimbs(korwil, t, 0.55, true);
@@ -889,7 +934,7 @@ function updateNpcAndWalkers(dt, t) {
   carriedBox.position.set(0, 1.15 + liftCycle * 0.42, 0.48);
 
   ari.rotation.y = Math.PI;
-  ari.position.x = -4.3 + Math.sin(t * 1.1) * 1.3;
+  ari.position.x = -4.3 + Math.sin(t * 1.1) * 1.1;
   const wipeX = Math.sin(t * 8) * 0.42;
   const wipeY = Math.cos(t * 4) * 0.14;
   ari.userData.arms[1].rotation.x = -1.25 + wipeY;
@@ -901,7 +946,7 @@ function updateNpcAndWalkers(dt, t) {
 
   const sweep = Math.sin(t * 5.2);
   irna.rotation.y = 0.2;
-  irna.position.x = -2.7 + sweep * 0.85;
+  irna.position.x = -2.8 + sweep * 0.7;
   irna.userData.bodyRig.rotation.z = -sweep * 0.12;
   irna.userData.arms[0].rotation.x = -0.65 + sweep * 0.25;
   irna.userData.arms[1].rotation.x = -0.75 + sweep * 0.42;
@@ -930,7 +975,7 @@ function updateNpcAndWalkers(dt, t) {
       anyBuyerNearDoor = true;
     }
 
-    if (dist > 0.22) {
+    if (dist > 0.28) {
       w.dwellTimer = 0;
       toWp.normalize();
       w.mesh.position.addScaledVector(toWp, dt * 2.2);
@@ -1007,6 +1052,9 @@ function animate() {
   player.position.x = THREE.MathUtils.clamp(player.position.x, -11.5, 11.5);
   player.position.z = THREE.MathUtils.clamp(player.position.z, shopBackZ + 0.6, 35);
   resolveCollisions(player.position);
+
+  // Terapkan pemisahan jarak antar semua karakter agar tidak ada yang bertumpuk
+  resolveCharacterCollisions();
 
   // Cegah pemain menembus bodi mobil Gran Max saat parkir
   if (state.visitPhase === 'parked' || state.visitPhase === 'approaching') {
